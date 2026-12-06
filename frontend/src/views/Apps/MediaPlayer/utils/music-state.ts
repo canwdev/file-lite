@@ -1,4 +1,4 @@
-import type { LyricLine } from './lrc'
+import type { LyricLine } from '../lyrics/lrc'
 import { watch } from 'vue'
 import { guid } from '@/utils'
 import { regSupportedAudioFormat } from '@/utils/is'

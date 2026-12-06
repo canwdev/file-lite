@@ -22,6 +22,12 @@ Translate into Chinese only after every other part of the task is done, so the E
 - Development/build steps: see `frontend/README.md`
 - Core interaction: WebUI-based file manager: `frontend/src/views/FileManager`
 - Opening specific file types with apps: `frontend/src/views/Apps`
+
+  Folder layout of `views/Apps` — keep it in three parts:
+
+  - The root holds the shell only: the catalog and lifecycle modules (`apps.ts`, `registry.ts`, `apps-store.ts`, `app-launch.ts`, `use-file-lite-menu.ts`) and the window components (`AppsEntry`, `AppSdkProvider`, `AppEscToClose`). No app body goes there.
+  - One PascalCase folder per app, even when it is a single component (`TextEditor/TextEditor.vue`), so a private module has an obvious home next to the app that owns it.
+  - Code shared by more than one app goes to `media/` for the player stack (components, subtitle, screenshot, sibling-file lookup) or `plugins/` for the plugin host and icon. A shared module never sits loose at the root.
 - API definitions: `frontend/src/api`
 - Pure SCSS UI framework: `@canwdev/vgo-ui` — use native HTML where possible; `element-plus` is used in a few places
 - Icons: `unplugin-icons` with the `@iconify-json/mdi` set. Prefer the directly imported component (`<i-mdi-folder />`) whenever the name is a literal — it is compiled in and needs nothing else. `MdiIcon` (and a context menu's `icon:` field) takes a *name* that is resolved at runtime through `mdiIconRegistry` in `frontend/src/utils/icons.ts`, and an unregistered name silently falls back to a question-mark file icon instead of failing the build. **Every new name handed to `MdiIcon` or to a menu `icon:` must be registered**: import `~icons/mdi/<name>` and add the entry to that registry.

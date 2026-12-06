@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import type { Ref } from 'vue'
-import type { SubtitleSource } from '../video-subtitle'
+import type { SubtitleSource } from './video-subtitle'
 import { nextTick, onBeforeUnmount, onMounted, ref, unref, watch } from 'vue'
 import { useFileLiteSdk } from '@/sdk/use-app-sdk'
 import { localSettingsStore } from '@/store/index'
-import { subtitleToVtt } from '../video-subtitle'
 import VArtPlayer from './VArtPlayer.vue'
+import { subtitleToVtt } from './video-subtitle'
 
 const props = withDefaults(
   defineProps<{
@@ -13,12 +13,15 @@ const props = withDefaults(
     autoplay?: boolean
     /** 仅原生 `<video>` 生效；Art 使用自带控制栏 */
     controls?: boolean
+    /** 正在播放的文件名，截图用它命名；仅 Art 使用 */
+    filename?: string
     /** 自动找到的所有同名字幕；两个播放器各自决定怎么呈现 */
     subtitles?: SubtitleSource[]
   }>(),
   {
     autoplay: true,
     controls: true,
+    filename: '',
     subtitles: () => [],
   },
 )
@@ -209,6 +212,7 @@ defineExpose({
       ref="vArtRef"
       :src="src"
       :autoplay="autoplay"
+      :filename="filename"
       :subtitles="subtitles"
       @ready="onArtReady"
     />

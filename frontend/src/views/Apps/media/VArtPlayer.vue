@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Option, SettingOption } from 'artplayer'
 import type { Ref } from 'vue'
-import type { SubtitleSource } from '../video-subtitle'
+import type { SubtitleSource } from './video-subtitle'
 import type { SdkPickResult } from '@/sdk/contract'
 import { useStorage } from '@vueuse/core'
 import Artplayer from 'artplayer'
@@ -10,10 +10,12 @@ import { LsKeys } from '@/enum'
 import { getCurrentPrimaryRgb, rgbToHex } from '@/hooks/use-global-theme'
 import { useFileLiteSdk } from '@/sdk/use-app-sdk'
 import { detectBlobTextEncoding } from '@/utils/text-encoding'
-import { subtitleName, subtitleType } from '../video-subtitle'
+import { fileNameFromUrl, screenshotFileName } from './video-screenshot'
+import { subtitleName, subtitleType } from './video-subtitle'
 
 const props = withDefaults(defineProps<Props>(), {
   autoplay: false,
+  filename: '',
   options: () => ({}),
   subtitles: () => [],
 })
@@ -30,6 +32,8 @@ const sdk = useFileLiteSdk()
 interface Props {
   src: string
   autoplay?: boolean
+  /** 正在播放的文件名，截图用它命名；拿不到就从 src 猜 */
+  filename?: string
   options?: Partial<Option> // 允许外部传入 Artplayer 的其他高级配置
   /** 自动找到的同名字幕；第一条自动挂上，其余放进播放器的字幕菜单 */
   subtitles?: SubtitleSource[]
@@ -108,6 +112,8 @@ const videoObjectUrl = ref<string | null>(null)
 const subtitleObjectUrl = ref<string | null>(null)
 /** 探测本地字幕的编码要 await，回来时组件可能已经销毁。 */
 let isAlive = true
+/** 截图文件名里的「文件名」部分；App 换片、在播放器里换片都会改它。 */
+let sourceFilename = props.filename || fileNameFromUrl(props.src)
 
 function revokeBlobRef(urlRef: Ref<string | null>) {
   if (urlRef.value) {
@@ -131,6 +137,7 @@ function onLocalVideoPicked(e: Event) {
   revokeBlobRef(videoObjectUrl)
   const url = URL.createObjectURL(file)
   videoObjectUrl.value = url
+  sourceFilename = file.name
   // 本地视频旁边没有服务端字幕，上一部自动挂上的得撤掉，菜单也不能再列旧字幕
   autoSubtitlesAvailable = false
   clearAutoSubtitle()
@@ -332,7 +339,9 @@ onMounted(() => {
     },
     // autoMini: true,
     aspectRatio: true,
-    screenshot: true,
+    // 内置截图按钮不给 art.screenshot 传文件名，存下来是 artplayer_24:52.png
+    // （Windows 上冒号还会被浏览器换成下划线）；改用下面自己注册的按钮
+    screenshot: false,
     mutex: true,
     // backdrop: false, // 关闭毛玻璃效果
     miniProgressBar: true,
@@ -423,6 +432,20 @@ onMounted(() => {
 
   const art = artInstance.value
 
+  // 截图：位置、图标都跟内置按钮一样，只是把文件名一起传给 art.screenshot(name)。
+  // 它会自己补 .png 后缀，名字里不能带扩展名。
+  art.controls.add({
+    name: 'screenshot',
+    position: 'right',
+    index: 20,
+    html: art.icons.screenshot,
+    tooltip: $t('file_lite_i18n.screenshot'),
+    click() {
+      // reject 说明 canvas 被跨域视频污染，Artplayer 已把原因显示在 notice 上
+      void art.screenshot(screenshotFileName(sourceFilename, art.currentTime)).catch(() => {})
+    },
+  })
+
   // Artplayer 会将原生的 video 事件加上 'video:' 前缀
   art.on('video:volumechange', () => {
     persistedVolume.value = clampVolume(art.volume)
@@ -452,6 +475,13 @@ watch(
 
 // 监听 src 变化，实现视频源的动态切换
 watch(
+  () => props.filename,
+  (name) => {
+    sourceFilename = name || fileNameFromUrl(props.src)
+  },
+)
+
+watch(
   () => props.src,
   (newUrl) => {
     const inst = artInstance.value
@@ -462,6 +492,7 @@ watch(
     // App 换了一条视频（也可能在同一窗口重开同一部），自动字幕重新按新列表决定
     autoSubtitlesAvailable = true
     appliedSubtitleList = null
+    sourceFilename = props.filename || fileNameFromUrl(newUrl)
     void inst.switchUrl(newUrl).then(() => {
       if (inst.isReady) {
         applyAutoSubtitle()
@@ -492,6 +523,7 @@ async function openServerVideo() {
   }
   revokeBlobRef(videoObjectUrl)
   videoObjectUrl.value = null
+  sourceFilename = item.name
   // 换的是另一个文件，App 那条自动字幕已经对不上号，菜单也不能再列旧字幕
   autoSubtitlesAvailable = false
   clearAutoSubtitle()

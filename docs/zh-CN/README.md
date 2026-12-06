@@ -30,7 +30,7 @@
 
 ![音乐播放器](../screenshots/04-music-player.webp)
 
-**视频播放器**：ArtPlayer 或原生 `<video>`，可在应用菜单里切换，并记住上次打开的文件。
+**视频播放器**：ArtPlayer 或原生 `<video>`，可在应用菜单里切换，并记住上次打开的文件和播放位置。
 
 ![视频播放器](../screenshots/05-video-player.webp)
 

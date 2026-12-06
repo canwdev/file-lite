@@ -5,10 +5,10 @@ import type { FileSelectResult } from './types'
 import type { IEntry } from '@/types/server'
 import { ContextMenu } from '@canwdev/vgo-ui'
 import { useDebounceFn } from '@vueuse/core'
-import { clearLastOpenedMediaInDir, useLastOpenedMediaItem } from '@/hooks/use-last-opened-media'
+import { clearLastOpenedMediaInDir, useLastOpenedMediaResume } from '@/hooks/use-media-playback'
 import { shortcutScopeKey, useShortcut } from '@/hooks/use-shortcut'
 import { localSettingsStore } from '@/store'
-import { bytesToSize } from '@/utils'
+import { bytesToSize, formatTimeHMS } from '@/utils'
 import { baseContextMenuOptions } from '@/utils/context-menu'
 import { fs } from '@/utils/fs'
 import { resolveMenuIcons } from '@/utils/icons'
@@ -239,15 +239,31 @@ const hasFileList = computed(() => Boolean(fileListRef.value))
 const filterBarRef = ref<InstanceType<typeof FilterBar> | null>(null)
 const filterState = ref(createDefaultFileFilter())
 const filterDirectories = computed(() => !selectFileMode.value)
-const lastOpenedMediaItem = useLastOpenedMediaItem(basePathNormalized, files)
+const lastMediaResume = useLastOpenedMediaResume(basePathNormalized, files)
+
+/**
+ * 播放按钮的提示：`[时间] 标题`。
+ *
+ * 位置直接拼进 `play_0` 的参数里 —— 不为这个组合再造一条文案。
+ */
+const lastMediaTitle = computed(() => {
+  const resume = lastMediaResume.value
+  if (!resume) {
+    return ''
+  }
+  const label = resume.progress
+    ? `[${formatTimeHMS(resume.progress.time)}] ${resume.item.name}`
+    : resume.item.name
+  return $t('file_lite_i18n.play_0', [label])
+})
 
 function playLastOpenedMedia() {
-  const item = lastOpenedMediaItem.value
-  if (!item) {
+  const resume = lastMediaResume.value
+  if (!resume) {
     return
   }
   handleOpen({
-    item,
+    item: resume.item,
     openWith: OpenWithEnum.MediaPlayer,
     list: fileListRef.value?.sortedFiles ?? files.value,
   })
@@ -712,10 +728,10 @@ defineExpose({
           @refresh="debounceHandleRefresh"
         />
         <Transition name="last-media-fab">
-          <div v-if="lastOpenedMediaItem && !selectFileMode" class="last-media-fab-wrapper">
+          <div v-if="lastMediaResume && !selectFileMode" class="last-media-fab-wrapper">
             <button
               class="vgo-button vgo-button--primary vgo-button--round vgo-button--lg"
-              :title="$t('file_lite_i18n.play_0', [lastOpenedMediaItem.name])"
+              :title="lastMediaTitle"
               @click="playLastOpenedMedia"
             >
               <i-mdi-play />

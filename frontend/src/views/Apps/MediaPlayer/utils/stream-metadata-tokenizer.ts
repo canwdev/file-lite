@@ -1,4 +1,3 @@
-import type { HttpClientConfig } from '@tokenizer/http'
 import type {
   IHeadRequestInfo,
   IRangeRequestClient,
@@ -9,7 +8,16 @@ import type { IRandomAccessTokenizer } from 'strtok3'
 import { parseContentRange, tokenizer } from '@tokenizer/range'
 import { fetchWithSessionRetry } from '@/utils/session-refresh'
 
-const DEFAULT_HTTP: HttpClientConfig = {
+/**
+ * The only `@tokenizer/http` client option this cookie-aware client honours: follow the
+ * URL the server redirected to. Declared here so the module does not depend on that
+ * package, whose `@tokenizer/range` / `strtok3` majors no longer match the parser's.
+ */
+export interface StreamHttpClientConfig {
+  resolveUrl?: boolean
+}
+
+const DEFAULT_HTTP: StreamHttpClientConfig = {
   resolveUrl: false,
 }
 
@@ -65,12 +73,12 @@ function rangeResponseToInfo(res: Response): IRangeRequestResponse {
  */
 class CookieRangeHttpClient implements IRangeRequestClient {
   private readonly abortController = new AbortController()
-  private readonly config: HttpClientConfig
+  private readonly config: StreamHttpClientConfig
   resolvedUrl?: string
 
   constructor(
     private readonly url: string,
-    config?: HttpClientConfig,
+    config?: StreamHttpClientConfig,
     signal?: AbortSignal,
   ) {
     this.config = { ...DEFAULT_HTTP, ...config }
@@ -125,7 +133,7 @@ class CookieRangeHttpClient implements IRangeRequestClient {
 export async function makeStreamMetadataTokenizer(
   streamUrl: string,
   tokenizerConfig?: IRangeRequestConfig,
-  httpClientConfig?: HttpClientConfig,
+  httpClientConfig?: StreamHttpClientConfig,
   signal?: AbortSignal,
 ): Promise<IRandomAccessTokenizer> {
   const client = new CookieRangeHttpClient(streamUrl, httpClientConfig, signal)

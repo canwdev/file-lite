@@ -9,8 +9,8 @@ import explorerBus, { ExplorerEvents } from '@/views/FileManager/utils/bus'
 import AppEscToClose from './AppEscToClose.vue'
 import { appWindows, defaultAppTitle } from './apps-store'
 import AppSdkProvider from './AppSdkProvider.vue'
-import PluginHost from './PluginHost.vue'
-import PluginIcon from './PluginIcon.vue'
+import PluginHost from './plugins/PluginHost.vue'
+import PluginIcon from './plugins/PluginIcon.vue'
 import { builtinAppOf, pluginOf, targetChrome, targetComponent, targetIcon } from './registry'
 
 function componentOf(win: AppWindowState) {

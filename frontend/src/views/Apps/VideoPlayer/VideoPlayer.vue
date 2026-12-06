@@ -1,7 +1,7 @@
 <script lang="ts" setup="">
 import { useFileLiteSdk } from '@/sdk/use-app-sdk'
-import NativeOrArtVideo from './components/NativeOrArtVideo.vue'
-import { useSiblingSubtitles } from './use-sibling-subtitle'
+import NativeOrArtVideo from '../media/NativeOrArtVideo.vue'
+import { useSiblingSubtitles } from '../media/use-sibling-subtitle'
 
 const props = withDefaults(
   defineProps<{
@@ -15,6 +15,8 @@ const props = withDefaults(
 )
 const sdk = useFileLiteSdk()
 const path = ref('')
+/** 正在播放的文件名，供截图命名 */
+const filename = ref('')
 
 // 文件地址
 const mediaSrc = computed(() => path.value ? sdk.url(path.value) : '')
@@ -22,9 +24,11 @@ const mediaSrc = computed(() => path.value ? sdk.url(path.value) : '')
 sdk.onOpen((launch) => {
   if (!launch) {
     path.value = ''
+    filename.value = ''
     return
   }
   path.value = launch.path
+  filename.value = launch.filename
   sdk.setTitle(launch.filename)
 })
 
@@ -38,6 +42,7 @@ const subtitles = useSiblingSubtitles(() => path.value)
       :src="mediaSrc"
       :controls="props.controls"
       :autoplay="props.autoplay"
+      :filename="filename"
       :subtitles="subtitles"
     />
   </div>
