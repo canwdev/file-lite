@@ -30,7 +30,7 @@
 
 ![Music player](docs/screenshots/04-music-player.webp)
 
-**Video player**: ArtPlayer or the native `<video>` element, switchable from the app menu, remembering the last opened file.
+**Video player**: ArtPlayer or the native `<video>` element, switchable from the app menu, remembering the last opened file and where it stopped.
 
 ![Video player](docs/screenshots/05-video-player.webp)
 

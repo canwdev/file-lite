@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import type { IRandomAccessTokenizer } from 'strtok3'
 import type { MediaItem } from './utils/music-state'
+import { useEventListener } from '@vueuse/core'
 import { parseFromTokenizer } from 'music-metadata'
-import { createLastOpenedMediaRecorder } from '@/hooks/use-last-opened-media'
+import { createMediaPlaybackTracker } from '@/hooks/use-media-playback'
 import { useFileLiteSdk } from '@/sdk/use-app-sdk'
 import { localSettingsStore } from '@/store/index'
 import NativeOrArtVideo from '../media/NativeOrArtVideo.vue'
@@ -37,7 +38,8 @@ const resolvedMediaUrl = computed(() => {
 const avSrc = computed(() => resolvedMediaUrl.value || undefined)
 /** 视频的同名字幕：和视频播放器 App 一样自动找、自动挂（音频不做多余的查找）。 */
 const subtitles = useSiblingSubtitles(() => (mediaStore.isVideo ? mediaStore.mediaItem?.absPath ?? '' : ''))
-const recordLastOpenedMedia = createLastOpenedMediaRecorder()
+/** 记住「目录 → 媒体」并节流记录播放进度；开关关闭时整个对象是空操作。 */
+const playbackTracker = createMediaPlaybackTracker()
 
 let mediaEventsAbort: AbortController | null = null
 
@@ -99,7 +101,7 @@ function registerMediaEvents(av: HTMLMediaElement | undefined) {
 
   function recordIfMediaReady(el: HTMLMediaElement) {
     if (el.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
-      recordLastOpenedMedia(mediaStore.mediaItem)
+      playbackTracker.remember(mediaStore.mediaItem)
     }
   }
 
@@ -113,16 +115,25 @@ function registerMediaEvents(av: HTMLMediaElement | undefined) {
   av.addEventListener('play', () => {
     mediaStore.paused = false
     mediaStore.isLoadedAutoplay = true
-    recordLastOpenedMedia(mediaStore.mediaItem)
+    playbackTracker.remember(mediaStore.mediaItem)
   }, { signal })
 
-  av.addEventListener('pause', () => {
+  av.addEventListener('pause', (evt: Event) => {
     mediaStore.paused = true
     mediaStore.isLoadedAutoplay = false
+    // 暂停是「用户离开了」最可靠的信号，把节流窗口里还没落盘的位置补上。
+    playbackTracker.flush(mediaStore.mediaItem, evt.target as HTMLMediaElement)
   }, { signal })
 
   av.addEventListener('ended', () => {
+    // 看完不留进度，下次从头开始（连播的下一集由新的 canplay 重新建立记忆）。
+    playbackTracker.complete(mediaStore.mediaItem)
     mediaStore.handlePlayEnded()
+  }, { signal })
+
+  av.addEventListener('seeking', (evt: Event) => {
+    // 拖回开头 / 拖到结尾时立刻更新记忆，不必等下一个 timeupdate 窗口。
+    playbackTracker.flush(mediaStore.mediaItem, evt.target as HTMLMediaElement)
   }, { signal })
 
   av.addEventListener('volumechange', () => {
@@ -137,7 +148,8 @@ function registerMediaEvents(av: HTMLMediaElement | undefined) {
   av.addEventListener('canplay', (evt: Event) => {
     const target = evt.target as HTMLMediaElement
     mediaStore.duration = target.duration
-    recordLastOpenedMedia(mediaStore.mediaItem)
+    playbackTracker.remember(mediaStore.mediaItem)
+    restoreProgress(target)
     if (mediaStore.isLoadedAutoplay) {
       void play()
     }
@@ -146,9 +158,30 @@ function registerMediaEvents(av: HTMLMediaElement | undefined) {
   av.addEventListener('timeupdate', (evt: Event) => {
     const target = evt.target as HTMLMediaElement
     mediaStore.currentTime = target.currentTime
+    playbackTracker.track(mediaStore.mediaItem, target)
   }, { signal })
 
   recordIfMediaReady(av)
+}
+
+/**
+ * 从本机记忆里恢复播放位置。
+ *
+ * 只在 `canplay` 里试一次：同一条目只取一次位置，否则用户主动拖到别处、播放器再次
+ * 缓冲时又会被拽回记忆里的位置。
+ */
+function restoreProgress(el: HTMLMediaElement) {
+  const position = playbackTracker.takeResumePosition(mediaStore.mediaItem)
+  if (position == null) {
+    return
+  }
+  el.currentTime = position
+  mediaStore.currentTime = position
+}
+
+/** 页面隐藏 / 关闭时补写一次：这两个时机之后不会再有 pause 事件。 */
+function flushActiveProgress() {
+  playbackTracker.flush(mediaStore.mediaItem, getActiveHtmlMedia())
 }
 
 function clearMediaSessionHandlers() {
@@ -255,7 +288,11 @@ watch(
 
 watch(
   () => mediaStore.mediaItem,
-  async (item: MediaItem | null) => {
+  async (item: MediaItem | null, previous?: MediaItem | null) => {
+    // 切条目之前：上一个文件如果还在节流窗口里，这里补写一次（此时音频元素还停在旧媒体上）。
+    if (previous) {
+      playbackTracker.flush(previous, getActiveHtmlMedia())
+    }
     if (!item) {
       emit('setTitle', '')
       clearAudioMediaSessionMetadata()
@@ -398,7 +435,16 @@ useBusOn(mediaStore.mediaBus, MusicEvents.ACTION_CHANGE_CURRENT_TIME, (...args: 
   changeCurrentTime(args[0] as number)
 })
 
+/** 关标签页 / 切到后台不会触发 pause，播放位置得在这两个时机自己补进去。 */
+useEventListener(window, 'pagehide', flushActiveProgress)
+useEventListener(document, 'visibilitychange', () => {
+  if (document.hidden) {
+    flushActiveProgress()
+  }
+})
+
 onBeforeUnmount(() => {
+  flushActiveProgress()
   mediaEventsAbort?.abort()
   mediaEventsAbort = null
   clearMediaSessionHandlers()

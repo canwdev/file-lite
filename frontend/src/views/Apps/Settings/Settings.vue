@@ -34,7 +34,7 @@ import { applyUpdate, exitBackend, restartBackend } from '@/api/server'
 import { isDev } from '@/enum'
 import { PKG_NAME, VERSION } from '@/enum/version'
 import { ThemeMode } from '@/hooks/use-global-theme'
-import { clearLastOpenedMediaMap } from '@/hooks/use-last-opened-media'
+import { clearMediaPlaybackData } from '@/hooks/use-media-playback'
 import { localeOptions } from '@/i18n'
 import { localSettingsStore, settingsStore } from '@/store'
 import { serverCapabilities } from '@/store/capabilities'
@@ -244,7 +244,7 @@ async function clearLocalData() {
   }
 
   if (selected.media)
-    clearLastOpenedMediaMap()
+    clearMediaPlaybackData()
   if (selected.collection)
     clearCollection()
   if (selected.folderState)
