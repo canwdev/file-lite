@@ -415,6 +415,7 @@ onBeforeUnmount(() => {
       :src="avSrc"
       :autoplay="mediaStore.isLoadedAutoplay"
       :controls="true"
+      :filename="mediaStore.mediaItem?.filename ?? ''"
       :subtitles="subtitles"
       @media-element-ready="onVideoHtmlReady"
     />

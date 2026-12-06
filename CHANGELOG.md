@@ -2,6 +2,12 @@
 
 The version number is defined in `frontend/src/enum/version.ts` and must stay in sync with `const Version` in `backend-go/config/config.go`.
 
+## 1.6.2
+
+### Features
+
+- **Screenshot**: The player's screenshot button saves `<video name>_<play time>_<timestamp>.png`, such as `movie_24m52s_20261206201600.png`, instead of `artplayer_24_52.png` (frontend).
+
 ## 1.6.1
 
 ### UI
