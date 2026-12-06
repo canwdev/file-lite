@@ -1,7 +1,7 @@
 <script lang="ts" setup="">
 import { useFileLiteSdk } from '@/sdk/use-app-sdk'
-import NativeOrArtVideo from './components/NativeOrArtVideo.vue'
-import { useSiblingSubtitles } from './use-sibling-subtitle'
+import NativeOrArtVideo from './media/NativeOrArtVideo.vue'
+import { useSiblingSubtitles } from './media/use-sibling-subtitle'
 
 const props = withDefaults(
   defineProps<{

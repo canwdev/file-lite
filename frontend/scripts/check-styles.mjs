@@ -17,7 +17,7 @@ const SRC = 'src'
 const FULLY_EXEMPT = [
   'views/Apps/EndlessGallery/EndlessGallery.vue',
   'views/Apps/EndlessGallery/GalleryPanels.vue',
-  'views/Apps/components/SteamCard.vue',
+  'views/Apps/MediaPlayer/SteamCard.vue',
   'views/Apps/MediaPlayer/MusicDetail.vue',
 ]
 

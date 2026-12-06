@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { useStorage } from '@vueuse/core'
 import { LsKeys } from '@/enum'
-import SteamCard from '../components/SteamCard.vue'
 import defaultCoverUrl from './assets/default-cover.webp'
+import SteamCard from './SteamCard.vue'
 import { MusicEvents, useMediaStore } from './utils/media-store'
 
 const storeId = inject<Ref<string>>('storeId')!

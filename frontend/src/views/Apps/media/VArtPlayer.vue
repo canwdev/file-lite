@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Option, SettingOption } from 'artplayer'
 import type { Ref } from 'vue'
-import type { SubtitleSource } from '../video-subtitle'
+import type { SubtitleSource } from './video-subtitle'
 import type { SdkPickResult } from '@/sdk/contract'
 import { useStorage } from '@vueuse/core'
 import Artplayer from 'artplayer'
@@ -10,8 +10,8 @@ import { LsKeys } from '@/enum'
 import { getCurrentPrimaryRgb, rgbToHex } from '@/hooks/use-global-theme'
 import { useFileLiteSdk } from '@/sdk/use-app-sdk'
 import { detectBlobTextEncoding } from '@/utils/text-encoding'
-import { fileNameFromUrl, screenshotFileName } from '../video-screenshot'
-import { subtitleName, subtitleType } from '../video-subtitle'
+import { fileNameFromUrl, screenshotFileName } from './video-screenshot'
+import { subtitleName, subtitleType } from './video-subtitle'
 
 const props = withDefaults(defineProps<Props>(), {
   autoplay: false,

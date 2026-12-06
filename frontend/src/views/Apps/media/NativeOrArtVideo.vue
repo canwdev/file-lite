@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import type { Ref } from 'vue'
-import type { SubtitleSource } from '../video-subtitle'
+import type { SubtitleSource } from './video-subtitle'
 import { nextTick, onBeforeUnmount, onMounted, ref, unref, watch } from 'vue'
 import { useFileLiteSdk } from '@/sdk/use-app-sdk'
 import { localSettingsStore } from '@/store/index'
-import { subtitleToVtt } from '../video-subtitle'
 import VArtPlayer from './VArtPlayer.vue'
+import { subtitleToVtt } from './video-subtitle'
 
 const props = withDefaults(
   defineProps<{

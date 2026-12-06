@@ -1,6 +1,6 @@
 import type { LyricLine } from './lrc'
 import type { FileLiteSdk } from '@/sdk/contract'
-import { findSiblingFile } from '../../sibling-lookup'
+import { findSiblingFile } from '../../media/sibling-lookup'
 import { parseLrcString } from './lrc'
 import { parseVttString } from './vtt'
 
