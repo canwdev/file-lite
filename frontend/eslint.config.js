@@ -26,8 +26,10 @@ const storageContract = {
 }
 
 export default antfu({
-  // Enable stylistic rules
-  stylistic: true,
+  // Correctness only. `stylistic` is the single switch for the formatting family
+  // (style/*, layout, indentation, antfu/curly, antfu/reasonable-newline …), so leaving
+  // it off keeps whitespace out of lint: a preset bump can never rewrite the tree.
+  stylistic: false,
 
   // TypeScript and Vue are auto-detected, but we can be explicit if needed
   typescript: true,

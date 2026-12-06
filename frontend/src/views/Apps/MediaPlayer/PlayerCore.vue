@@ -344,7 +344,7 @@ async function loadMusicMetadata(signal: AbortSignal) {
     const { common } = meta
     const artistJoined = common.artists?.filter(Boolean).length
       ? common.artists!.filter(Boolean).join(', ')
-      : (common.artist ?? common.albumartist)?.trim()
+      : (common.artist ?? common.albumArtist)?.trim()
 
     item.applyEmbeddedTags({
       title: common.title,
