@@ -7,7 +7,7 @@ import { useFileLiteSdk } from '@/sdk/use-app-sdk'
 import { bytesToSize, formatDate } from '@/utils'
 import { getFileIconClass } from '@/views/FileManager/ExplorerUI/file-icons'
 import { getEntryTypeLabel } from '@/views/FileManager/ExplorerUI/file-type'
-import { propertiesTargetsFromLaunch, useProperties } from './properties'
+import { propertiesTargetsFromLaunch, useProperties } from './data'
 
 const sdk = useFileLiteSdk()
 const launch = ref<SdkLaunch | null>(null)

@@ -4,9 +4,9 @@ import type { SdkLaunch } from '@/sdk/contract'
 import type { IEntry, MeasurementsMessage } from '@/types/server'
 import { computed, onScopeDispose, ref, toValue, watch } from 'vue'
 import { createMeasurement, deleteMeasurement, getMeasurement, subscribeMeasurements } from '@/api/measurements'
-import { sdkEntryToIEntry } from './app-launch'
-import { InternalAppEnum } from './apps'
-import { openAppWindow } from './apps-store'
+import { sdkEntryToIEntry } from '../app-launch'
+import { InternalAppEnum } from '../apps'
+import { openAppWindow } from '../apps-store'
 
 /** 窗口数据：progress 是目录的即时信息，result 是终态（文件直接就是终态）。 */
 export type PropertiesInfo = Partial<MeasurementsMessage>

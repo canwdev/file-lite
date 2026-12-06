@@ -89,7 +89,7 @@ export const AppList: AppListItem[] = [
     },
     openWith: OpenWithEnum.TextEditor,
     icon: 'mdi mdi-text-box-edit',
-    component: defineAsyncComponent(() => import('./TextEditor.vue')),
+    component: defineAsyncComponent(() => import('./TextEditor/TextEditor.vue')),
   },
   {
     get name() {
@@ -122,7 +122,7 @@ export const AppList: AppListItem[] = [
     },
     openWith: OpenWithEnum.VideoPlayer,
     icon: 'mdi mdi-movie',
-    component: defineAsyncComponent(() => import('./VideoPlayer.vue')),
+    component: defineAsyncComponent(() => import('./VideoPlayer/VideoPlayer.vue')),
   },
   {
     get name() {
@@ -185,7 +185,7 @@ export const InternalAppList: InternalAppListItem[] = [
     },
     appName: InternalAppEnum.Properties,
     icon: 'mdi mdi-information-outline',
-    component: defineAsyncComponent(() => import('./Properties.vue')),
+    component: defineAsyncComponent(() => import('./Properties/Properties.vue')),
     chrome: {
       maximized: false,
       width: 'min(460px, 92vw)',
