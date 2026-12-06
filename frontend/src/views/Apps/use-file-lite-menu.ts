@@ -9,7 +9,7 @@ import { baseContextMenuOptions } from '@/utils/context-menu'
 import { resolveMenuIcons } from '@/utils/icons'
 import { InternalAppEnum } from '@/views/Apps/apps'
 import { openAppWindow, openPluginWindow, toggleKeyboardShortcutsApp, toggleSettingsApp, toggleTextSyncApp } from '@/views/Apps/apps-store'
-import PluginIcon from '@/views/Apps/PluginIcon.vue'
+import PluginIcon from '@/views/Apps/plugins/PluginIcon.vue'
 import { pluginTargets, targetVersion } from '@/views/Apps/registry'
 
 const internalSpeedTestEntry: IEntry = {

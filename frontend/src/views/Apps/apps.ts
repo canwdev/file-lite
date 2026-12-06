@@ -97,7 +97,7 @@ export const AppList: AppListItem[] = [
     },
     openWith: OpenWithEnum.ImageViewer,
     icon: 'mdi mdi-image',
-    component: defineAsyncComponent(() => import('./ImageViewer.vue')),
+    component: defineAsyncComponent(() => import('./ImageViewer/ImageViewer.vue')),
   },
   {
     get name() {
@@ -105,7 +105,7 @@ export const AppList: AppListItem[] = [
     },
     openWith: OpenWithEnum.HtmlViewer,
     icon: 'mdi mdi-language-html5',
-    component: defineAsyncComponent(() => import('./HtmlViewer.vue')),
+    component: defineAsyncComponent(() => import('./HtmlViewer/HtmlViewer.vue')),
   },
   {
     get name() {
@@ -130,7 +130,7 @@ export const AppList: AppListItem[] = [
     },
     openWith: OpenWithEnum.FileViewer,
     icon: 'mdi mdi-asterisk',
-    component: defineAsyncComponent(() => import('./FileViewer.vue')),
+    component: defineAsyncComponent(() => import('./FileViewer/FileViewer.vue')),
   },
 ]
 
@@ -154,14 +154,14 @@ export const InternalAppList: InternalAppListItem[] = [
     },
     appName: InternalAppEnum.TextSync,
     icon: 'mdi mdi-clipboard-outline',
-    component: defineAsyncComponent(() => import('./TextSync.vue')),
+    component: defineAsyncComponent(() => import('./TextSync/TextSync.vue')),
     singleInstance: true,
   },
   {
     name: 'Speed Test',
     appName: InternalAppEnum.SpeedTest,
     icon: 'mdi mdi-speedometer',
-    component: defineAsyncComponent(() => import('./SpeedTest.vue')),
+    component: defineAsyncComponent(() => import('./SpeedTest/SpeedTest.vue')),
     singleInstance: true,
     chrome: {
       maximized: false,
@@ -173,7 +173,7 @@ export const InternalAppList: InternalAppListItem[] = [
     },
     appName: InternalAppEnum.KeyboardShortcuts,
     icon: 'mdi mdi-keyboard-outline',
-    component: defineAsyncComponent(() => import('./KeyboardShortcuts.vue')),
+    component: defineAsyncComponent(() => import('./KeyboardShortcuts/KeyboardShortcuts.vue')),
     singleInstance: true,
     chrome: {
       maximized: false,

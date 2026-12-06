@@ -6,7 +6,7 @@ import { createSdkBroker, dirOf } from '@/sdk/broker'
 import { createIframeBridge } from '@/sdk/iframe-bridge'
 import { fs } from '@/utils/fs'
 import { openFilePicker } from '@/views/FileManager/file-picker'
-import { launchFromParams, paramsFromLaunch } from './app-launch'
+import { launchFromParams, paramsFromLaunch } from '../app-launch'
 
 const props = defineProps<{
   plugin: PluginInfo
