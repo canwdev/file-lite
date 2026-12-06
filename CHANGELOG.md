@@ -9,6 +9,10 @@ The version number is defined in `frontend/src/enum/version.ts` and must stay in
 - **Resume**: The media player continues from where the last file stopped, the folder's resume button shows that position in its tooltip, and this memory now lives on the device instead of the server (frontend).
 - **Screenshot**: The player's screenshot button saves `<video name>_<play time>_<timestamp>.png`, such as `movie_24m52s_20261206201600.png`, instead of `artplayer_24_52.png` (frontend).
 
+### Fixes
+
+- **Screenshot label**: The player's screenshot button is translated in Traditional Chinese, Japanese and Russian instead of falling back to English (frontend).
+
 ### Engineering
 
 - **Dependencies**: Frontend dependencies are upgraded to their latest majors (frontend).
