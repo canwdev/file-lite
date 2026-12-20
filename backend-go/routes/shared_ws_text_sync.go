@@ -1,9 +1,17 @@
 package routes
 
-const sharedWSMaxTextBytes = 64 * 1024
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+)
+
+// 512 KiB is enough for long config/code pastes while keeping the full-text
+// snapshot broadcasts practical. Larger updates are rejected by the server.
+const sharedWSMaxTextBytes = 512 << 10
 
 // 通道文本常驻内存，只在服务端进程重启时清空：刷新页面、断线重连都会重新 join，
-// 文本跟着人走就没了。每个通道上限 64 KiB、通道只有 CH1~CH3 三个，留着远比丢掉划算。
+// 文本跟着人走就没了。每个通道上限 512 KiB、通道只有 CH1~CH3 三个，留着远比丢掉划算。
 // `clients` 只记成员关系，空了也不删通道。
 var (
 	sharedWSAllowedChannels = map[string]struct{}{
@@ -28,6 +36,30 @@ func isSharedWSTextSyncChannelAllowed(channel string) bool {
 	return ok
 }
 
+type sharedWSTextSyncServerMessage struct {
+	Scope   string `json:"scope"`
+	Type    string `json:"type"`
+	Channel string `json:"channel"`
+	Text    string `json:"text"`
+}
+
+// marshalSharedWSTextSyncMessage encodes a snapshot once so it can be shared
+// by every recipient, and avoids HTML escaping large text into \u003c forms.
+func marshalSharedWSTextSyncMessage(channel, text string) []byte {
+	var buf bytes.Buffer
+	encoder := json.NewEncoder(&buf)
+	encoder.SetEscapeHTML(false)
+	if err := encoder.Encode(sharedWSTextSyncServerMessage{
+		Scope:   "text-sync",
+		Type:    "sync",
+		Channel: channel,
+		Text:    text,
+	}); err != nil {
+		return nil
+	}
+	return bytes.TrimSuffix(buf.Bytes(), []byte("\n"))
+}
+
 func handleSharedWSTextSyncMessage(client *sharedWSClient, msg sharedWSTextSyncClientMessage) {
 	switch msg.Type {
 	case "join":
@@ -37,8 +69,8 @@ func handleSharedWSTextSyncMessage(client *sharedWSClient, msg sharedWSTextSyncC
 			sendSharedWSError(client, "text-sync", "Channel mismatch")
 			return
 		}
-		if len([]byte(msg.Text)) > sharedWSMaxTextBytes {
-			sendSharedWSError(client, "text-sync", "Text exceeds 65536 bytes")
+		if len(msg.Text) > sharedWSMaxTextBytes {
+			sendSharedWSError(client, "text-sync", fmt.Sprintf("Text exceeds %d bytes", sharedWSMaxTextBytes))
 			return
 		}
 		broadcastSharedWSTextSync(msg.Channel, msg.Text)
@@ -86,12 +118,7 @@ func sharedWSSendTextSyncStateLocked(client *sharedWSClient, channel string) {
 	if state := sharedWSTextSyncState.channels[channel]; state != nil {
 		text = state.text
 	}
-	sendSharedWSJSON(client, map[string]any{
-		"scope":   "text-sync",
-		"type":    "sync",
-		"channel": channel,
-		"text":    text,
-	})
+	client.enqueueTextSync(marshalSharedWSTextSyncMessage(channel, text))
 }
 
 func sharedWSUnregisterTextSyncClientLocked(client *sharedWSClient) {
@@ -130,14 +157,9 @@ func broadcastSharedWSTextSync(channel, text string) {
 	}
 	sharedWSState.Unlock()
 
-	message := map[string]any{
-		"scope":   "text-sync",
-		"type":    "sync",
-		"channel": channel,
-		"text":    text,
-	}
+	raw := marshalSharedWSTextSyncMessage(channel, text)
 	for _, client := range clients {
-		sendSharedWSJSON(client, message)
+		client.enqueueTextSync(raw)
 	}
 }
 

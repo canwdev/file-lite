@@ -6,6 +6,9 @@ The version number is defined in `frontend/src/enum/version.ts` and must stay in
 
 ### Features
 
+- **Text editors**: The text editor and Text Sync use the Monaco editor with syntax highlighting and editing shortcuts, loaded on demand so the initial bundle stays small (frontend).
+- **Monaco setting**: Settings → Apps has a Monaco editor switch stored in the browser, enabled by default and off by default on mobile (frontend).
+- **Text Sync**: Each channel accepts up to 512 KiB of text, oversized updates are warned and not sent, and pending snapshots are coalesced for slow clients (frontend, backend).
 - **Resume**: The media player continues from where the last file stopped, the folder's resume button shows that position in its tooltip, and this memory now lives on the device instead of the server (frontend).
 - **Screenshot**: The player's screenshot button saves `<video name>_<play time>_<timestamp>.png`, such as `movie_24m52s_20261206201600.png`, instead of `artplayer_24_52.png` (frontend).
 

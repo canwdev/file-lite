@@ -2,6 +2,7 @@ package routes
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 )
@@ -147,5 +148,78 @@ func TestTextSyncTextSurvivesDisconnect(t *testing.T) {
 	sendTextSync(t, other, sharedWSTextSyncClientMessage{Type: "join", Channel: "CH1"})
 	if text := nextTextSyncText(t, other, "CH1"); text != "hello" {
 		t.Fatalf("CH1 text after disconnect = %q, want %q", text, "hello")
+	}
+}
+
+func TestTextSyncRejectsOversizedText(t *testing.T) {
+	resetSharedWSTextSyncChannels(t)
+	client := newSharedWSTestClient()
+
+	sendTextSync(t, client, sharedWSTextSyncClientMessage{Type: "join", Channel: "CH1"})
+	nextTextSyncText(t, client, "CH1")
+
+	sendTextSync(t, client, sharedWSTextSyncClientMessage{
+		Type:    "update",
+		Channel: "CH1",
+		Text:    strings.Repeat("a", sharedWSMaxTextBytes+1),
+	})
+	select {
+	case raw := <-client.send:
+		var msg struct {
+			Scope   string `json:"scope"`
+			Type    string `json:"type"`
+			Message string `json:"message"`
+		}
+		if err := json.Unmarshal(raw, &msg); err != nil {
+			t.Fatalf("unmarshal error message: %v", err)
+		}
+		if msg.Scope != "text-sync" || msg.Type != "error" || msg.Message != "Text exceeds 524288 bytes" {
+			t.Fatalf("unexpected error message %+v", msg)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("no error message for oversized text")
+	}
+}
+
+func TestTextSyncAcceptsMaxText(t *testing.T) {
+	resetSharedWSTextSyncChannels(t)
+	client := newSharedWSTestClient()
+	text := strings.Repeat("a", sharedWSMaxTextBytes)
+
+	sendTextSync(t, client, sharedWSTextSyncClientMessage{Type: "join", Channel: "CH1"})
+	nextTextSyncText(t, client, "CH1")
+	sendTextSync(t, client, sharedWSTextSyncClientMessage{Type: "update", Channel: "CH1", Text: text})
+	if got := nextTextSyncText(t, client, "CH1"); got != text {
+		t.Fatalf("text length = %d, want %d", len(got), len(text))
+	}
+}
+
+func TestTextSyncCoalescesPendingSnapshots(t *testing.T) {
+	client := &sharedWSClient{
+		send:           make(chan []byte, 8),
+		done:           make(chan struct{}),
+		textSyncNotify: make(chan struct{}, 1),
+	}
+	client.enqueueTextSync([]byte("first"))
+	client.enqueueTextSync([]byte("second"))
+	client.enqueueTextSync([]byte("third"))
+
+	if got := client.takeTextSyncPending(); string(got) != "third" {
+		t.Fatalf("pending snapshot = %q, want latest", got)
+	}
+	if got := client.takeTextSyncPending(); got != nil {
+		t.Fatalf("pending snapshot after take = %q, want nil", got)
+	}
+	select {
+	case <-client.textSyncNotify:
+	default:
+		t.Fatal("text-sync notify was not signalled")
+	}
+}
+
+func TestTextSyncMarshalDoesNotEscapeHTML(t *testing.T) {
+	raw := marshalSharedWSTextSyncMessage("CH1", "<tag>&")
+	if !strings.Contains(string(raw), `"<tag>&"`) {
+		t.Fatalf("text was HTML-escaped: %s", raw)
 	}
 }

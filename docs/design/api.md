@@ -849,7 +849,10 @@ A channel's text lives in server memory until the process restarts, and `join` i
 idempotent: joining the channel you are already in only reports its current text. (Leaving
 and re-entering instead would drop the text whenever the caller is the last client in that
 channel.) A `sync` therefore goes to the joining client alone on `join`, and to every
-client in the channel on an `update`.
+client in the channel on an `update`. Each channel accepts up to 512 KiB of UTF-8 text;
+larger updates are rejected. Outbound text-sync snapshots are serialized once per update,
+and each client keeps only the latest pending snapshot so a slow connection cannot queue
+many full copies.
 
 ### Server → client
 

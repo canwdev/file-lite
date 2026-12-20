@@ -50,6 +50,8 @@ export enum SortType {
 
 export const TEXT_SYNC_CHANNELS = ['CH1', 'CH2', 'CH3'] as const
 export type TextSyncChannel = (typeof TEXT_SYNC_CHANNELS)[number]
+/** Maximum UTF-8 text size accepted by the server for one text-sync channel. */
+export const TEXT_SYNC_MAX_BYTES = 512 * 1024
 
 export type WsScope = 'settings' | 'text-sync' | 'tasks' | 'fs' | 'properties' | 'ws' | 'update'
 

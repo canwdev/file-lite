@@ -15,6 +15,7 @@ import {
   ElTooltip,
 } from 'element-plus'
 import MdiCalendarSync from '~icons/mdi/calendar-sync'
+import MdiCodeTags from '~icons/mdi/code-tags'
 import MdiDatabaseOutline from '~icons/mdi/database-outline'
 import MdiEyeOutline from '~icons/mdi/eye-outline'
 import MdiFilterVariant from '~icons/mdi/filter-variant'
@@ -411,6 +412,13 @@ const options = computed<VgoOptionItem[]>(() => [
     label: $t('file_lite_i18n.apps'),
     key: 'apps',
     children: [
+      {
+        label: $t('file_lite_i18n.monaco_editor'),
+        key: 'useMonacoEditor',
+        iconRender: () => h(MdiCodeTags),
+        type: VgoOptionType.SWITCH,
+        store: local.value,
+      },
       {
         label: $t('file_lite_i18n.native_video_player'),
         key: 'isNativePlayer',
