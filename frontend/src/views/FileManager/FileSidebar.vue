@@ -197,7 +197,9 @@ defineExpose({
     &__item {
       position: relative;
       width: 100%;
-      min-height: var(--vgo-control-md);
+      // 行高取 4px 网格（32px）：高 DPI 分数缩放（125%/150%/175%）下，每行的
+      // 容量条才会落在相同的设备像素相位上，不会奇数行比偶数行少画 1px
+      min-height: calc(var(--vgo-space-4) * 2);
       padding-inline: var(--vgo-space-2);
       font-size: var(--vgo-font-sm);
 
@@ -234,6 +236,9 @@ defineExpose({
       display: flex;
       flex-direction: column;
       justify-content: center;
+
+      // 抵消行高增加 2px 对垂直居中的影响，让文字和容量条保持原有纵向位置
+      padding-bottom: calc(var(--vgo-space-1) / 2);
 
       .vgo-progress {
         flex-shrink: 0;

@@ -99,9 +99,15 @@ function registerMediaEvents(av: HTMLMediaElement | undefined) {
   mediaEventsAbort = ac
   const { signal } = ac
 
-  function recordIfMediaReady(el: HTMLMediaElement) {
+  /**
+   * 元素交到手上时可能**已经**过了 `canplay`：Artplayer 是在自己的 `video:canplay`
+   * 处理器里才发出 `ready`，而 NativeOrArtVideo 要等 `ready` 才把元素交出来。
+   * 所以这里补一次「就绪即恢复」，否则 Art 路径永远等不到 canplay 事件。
+   */
+  function restoreIfReady(el: HTMLMediaElement) {
     if (el.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
       playbackTracker.remember(mediaStore.mediaItem)
+      restoreProgress(el)
     }
   }
 
@@ -161,7 +167,7 @@ function registerMediaEvents(av: HTMLMediaElement | undefined) {
     playbackTracker.track(mediaStore.mediaItem, target)
   }, { signal })
 
-  recordIfMediaReady(av)
+  restoreIfReady(av)
 }
 
 /**

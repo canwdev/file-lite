@@ -1,28 +1,28 @@
 # frontend
 
-Vue 3 + Vite + TypeScript frontend application.
+Vue 3 + Vite + TypeScript 前端应用。
 
-## Development and Build
+## 开发与构建
 
-Use Bun to install dependencies and run scripts. The `vite` in the build script is executed by Node, so Node `^20.19.0 || >=22.12.0` is also required.
+使用 Bun 安装依赖并运行脚本。构建脚本中的 `vite` 由 Node 执行，因此还需要 Node `^20.19.0 || >=22.12.0`。
 
 ```sh
 bun i
 
-# development
+# 开发
 bun run dev
 
-# build: outputs to backend-go/frontend/, and packages as backend-go/frontend-assets.tar.gz (gzip-compressed assets embedded in the Go binary)
+# 构建：输出到 backend-go/frontend/，并打包为 backend-go/frontend-assets.tar.gz（嵌入 Go 二进制的 gzip 压缩资源）
 bun run build
 ```
 
-## Internationalization
+## 国际化
 
-- Locale files are at `src/i18n/locales/<locale>/index.json`; all copy is under a single-level namespace `file_lite_i18n`.
-- `en-US` is the base language; entries not translated in other languages fall back to `en-US` at runtime.
-- Locale files are imported asynchronously on demand (`loadLocaleMessages`): only the currently used language is downloaded, not included in the main bundle.
-- In templates use `$t` (injected by vue-i18n); `$t` in `<script setup>` and `.ts` is auto-imported from `@/i18n` by unplugin-auto-import.
-- The UI language is stored in the `language` field of the server-side `file_lite_settings_store`; on first visit it is detected from the browser language and written back.
-- To add non-technical copy, edit the locale files directly; **prefer reusing existing entries for the same meaning**, do not create a separate entry; do not auto-translate unless the user asks for translation.
-- Keep technical content literal and out of locale files: thrown exceptions, error messages in `hooks/` and `api/`, `description` of `useShortcut`, key names, comparison values, and pure format strings (URL, CSS, HTML).
-- Ellipses also do not go into locale files: store copy without ellipsis in locale files, and append it at the call site using `ELLIPSIS` (see `src/i18n/index.ts`) or by writing `…` directly in the template.
+- 语言文件位于 `src/i18n/locales/<locale>/index.json`；所有文案都在单层命名空间 `file_lite_i18n` 之下。
+- `en-US` 为基础语言；其他语言未翻译的条目在运行时会回退到 `en-US`。
+- 语言文件按需异步导入（`loadLocaleMessages`）：只下载当前使用的语言，不包含在主包中。
+- 模板中使用 `$t`（由 vue-i18n 注入）；`<script setup>` 和 `.ts` 中的 `$t` 由 unplugin-auto-import 从 `@/i18n` 自动导入。
+- 界面语言保存在服务端 `file_lite_settings_store` 的 `language` 字段中；首次访问时根据浏览器语言检测并写回。
+- 添加非技术文案请直接编辑语言文件；**相同含义优先复用已有条目**，不要另建条目；除非用户要求翻译，否则不要自动翻译。
+- 技术内容保持字面量、不放入语言文件：抛出的异常、`hooks/` 和 `api/` 中的错误消息、`useShortcut` 的 `description`、键名、比较值，以及纯格式字符串（URL、CSS、HTML）。
+- 省略号也不放入语言文件：语言文件中保存不带省略号的文案，在调用处用 `ELLIPSIS`（见 `src/i18n/index.ts`）追加，或在模板中直接写 `…`。

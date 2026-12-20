@@ -1,431 +1,438 @@
-# Changelog
+# 更新日志
 
-The version number is defined in `frontend/src/enum/version.ts` and must stay in sync with `const Version` in `backend-go/config/config.go`.
+版本号定义在 `frontend/src/enum/version.ts` 中，且必须与 `backend-go/config/config.go` 中的 `const Version` 保持同步。
 
 ## 1.6.2
 
-### Features
+### 功能
 
-- **Resume**: The media player continues from where the last file stopped, the folder's resume button shows that position in its tooltip, and this memory now lives on the device instead of the server (frontend).
-- **Screenshot**: The player's screenshot button saves `<video name>_<play time>_<timestamp>.png`, such as `movie_24m52s_20261206201600.png`, instead of `artplayer_24_52.png` (frontend).
+- **分组多选**：按住 Ctrl 点击分组标题可以累计选择多个分组中的条目（前端）。
+- **文本编辑器**：文本编辑器和文本同步使用 Monaco 编辑器，支持语法高亮和编辑快捷键，并按需加载以保持初始包体积小巧（前端）。
+- **Monaco 设置**：设置 → 应用 中有一个保存在浏览器中的 Monaco 编辑器开关，默认开启，移动端默认关闭（前端）。
+- **文本同步**：每个频道最多接受 512 KiB 文本，超限的更新会给出警告且不会发送；对于较慢的客户端，待处理的快照会合并（前端、后端）。
+- **续播**：媒体播放器从上次文件停止的位置继续播放，文件夹的续播按钮会在工具提示中显示该位置，并且此记忆现在保存在设备上，而不是服务器上（前端）。
+- **截图**：播放器的截图按钮保存为 `<video name>_<play time>_<timestamp>.png`，例如 `movie_24m52s_20261206201600.png`，而不是 `artplayer_24_52.png`（前端）。
 
-### Fixes
+### 修复
 
-- **Screenshot label**: The player's screenshot button is translated in Traditional Chinese, Japanese and Russian instead of falling back to English (frontend).
+- **筛选**：筛选后选中条目再清除筛选时，列表会滚动到该条目并聚焦文件区域（前端）。
+- **标签页**：切换标签页时面板不再先塌成 0 宽再恢复，面包屑也因此不再闪烁（前端）。
+- **焦点**：文件列表默认聚焦在文件区域，点击条目或分组后焦点也留在文件区域，快捷键可继续使用（前端）。
+- **覆盖弹窗**：文件覆盖弹窗在移动端的宽度不会再超出视口（前端）。
+- **截图标签**：播放器的截图按钮已翻译为繁体中文、日语和俄语，而不是回退到英语（前端）。
+- **侧边栏**：每个位置的容量条在高分辨率分数缩放下保持统一厚度，不会再有的行被压细（前端）。
 
-### Engineering
+### 工程
 
-- **Dependencies**: Frontend dependencies are upgraded to their latest majors (frontend).
+- **依赖**：前端依赖升级到最新主版本（前端）。
 
 ## 1.6.1
 
 ### UI
 
-- **Updates**: The update rows in Settings have icons (frontend).
-- **Settings icons**: The Development rows, Show folders first and Reduce motion no longer show a row icon, and Reduce motion drops its description (frontend).
-- **Color theme**: The colour row in Settings is a dropdown with a palette icon, every entry shows the colour it applies, and it can go back to Default (frontend).
-- **Background**: The wallpaper row is a mode dropdown — None, URL, Local image — that reveals the rows it needs: a preset list with a custom-URL entry, or Upload and Clear. It starts at None (frontend).
-- **Group by**: The grouping menu's (None) entry is translated like every other label instead of a hardcoded "(None)" (frontend).
-- **Branch view**: The address bar shows a closable badge while Ctrl+B is on, and a selected file or folder can toggle branch view from the context menu's More submenu (frontend).
-- **Batch Rename**: With more than one item selected, F2 opens Batch Rename, and the More menu shows F2 on its Batch Rename entry (frontend).
+- **更新**：设置中的更新条目带有图标（前端）。
+- **设置图标**：开发相关条目、优先显示文件夹和减少动态效果不再显示行图标，减少动态效果还移除了说明文字（前端）。
+- **颜色主题**：设置中的颜色条目是一个带调色板图标的下拉框，每个选项都会显示其应用的颜色，并且可以返回“默认”（前端）。
+- **背景**：壁纸条目是一个模式下拉框——无、URL、本地图片——会选择性地显示所需的条目：带自定义 URL 选项的预设列表，或上传和清除。它初始为“无”（前端）。
+- **分组依据**：分组菜单中的“（无）”条目与其他所有标签一样已翻译，而不是硬编码的 "(None)"（前端）。
+- **分支视图**：当 Ctrl+B 开启时，地址栏会显示一个可关闭的徽标，并且选中的文件或文件夹可以从上下文菜单的“更多”子菜单切换分支视图（前端）。
+- **批量重命名**：选中多个项目时，F2 会打开批量重命名；“更多”菜单会在其批量重命名条目上显示 F2（前端）。
 
-### Features
+### 功能
 
-- **Updates**: While file-lite is open, Settings checks GitHub once a day by default, and an available update offers Install, Remind me later and Skip this version (frontend).
-- **Updates**: The GitHub update check and install keep working when `allowSelfUpdate` is off; uploading a binary, restarting and exiting still require it (frontend, backend).
-- **Batch Rename**: A template can include the parent folder name with `{folder}`, and a preset names files as `{folder}_{name}` (frontend).
-- **Batch Rename**: Rules can be imported from and exported to a JSON file from the Rules header, and the picker button now says Select Files & Folders (frontend).
-- **Languages**: The update UI speaks Traditional Chinese, Japanese and Russian (frontend).
-- **Languages**: The Background row, the theme options and the batch rename rule import and export messages are translated too (frontend).
+- **更新**：当 file-lite 打开时，设置默认每天检查一次 GitHub；有可用更新时会提供“安装”、“稍后提醒”和“跳过此版本”（前端）。
+- **更新**：即使 `allowSelfUpdate` 关闭，GitHub 更新检查和安装仍会工作；上传二进制文件、重启和退出仍需要开启它（前端、后端）。
+- **批量重命名**：模板可以使用 `{folder}` 包含父文件夹名称，并且有一个预设将文件命名为 `{folder}_{name}`（前端）。
+- **批量重命名**：可以从“规则”标题栏导入规则或将其导出为 JSON 文件，选择器按钮现在显示“选择文件和文件夹”（前端）。
+- **语言**：更新 UI 支持繁体中文、日语和俄语（前端）。
+- **语言**：背景条目、主题选项以及批量重命名规则的导入和导出消息也已翻译（前端）。
 
-### Fixes
+### 修复
 
-- **Batch Rename**: Renaming hundreds of files uses chunked bulk rename requests, one list commit and a progress counter instead of recomputing the preview for every file; undo and redo use the same path (frontend, backend).
-- **Explorer**: Filesystem-change notifications from a burst are merged for a short window and applied once, instead of patching or refreshing the list per file (frontend).
-- **Branch view**: Ctrl+B and the context menu's Branch view now flatten only the selected files and folders when there is a selection, instead of the whole current folder (frontend).
-- **File picker**: Cancelling the Save As dialog keeps the file-type filter while it closes, so the folder is not re-rendered behind the animation (frontend).
-- **Branch view**: Dragging a file from a subfolder onto the current folder now moves it there instead of being rejected (frontend).
-- **Branch view**: A cut file that lives in a subfolder is now dimmed in the list and is actually moved from its real path (frontend).
-- **Sidebar**: The capacity bar of each location keeps its full height instead of being clipped by the row content (frontend).
+- **批量重命名**：重命名数百个文件时，使用分块的批量重命名请求、一次列表提交和一个进度计数器，而不是为每个文件重新计算预览；撤销和重做使用相同的路径（前端、后端）。
+- **资源管理器**：突发的文件系统变更通知会在短时间窗口内合并并一次性应用，而不是逐个文件修补或刷新列表（前端）。
+- **分支视图**：有选中项时，Ctrl+B 和上下文菜单中的分支视图现在只展开选中的文件和文件夹，而不是整个当前文件夹（前端）。
+- **文件选择器**：取消“另存为”对话框时，在关闭过程中会保留文件类型过滤器，因此文件夹不会在动画背后重新渲染（前端）。
+- **分支视图**：将文件从子文件夹拖动到当前文件夹时，现在会将其移动到该处，而不是被拒绝（前端）。
+- **分支视图**：位于子文件夹中的已剪切文件现在会在列表中变暗，并且实际上会从其真实路径移动（前端）。
+- **侧边栏**：每个位置的容量条保持完整高度，而不是被行内容裁剪（前端）。
 
 ## 1.6.0
 
-### Breaking
+### 破坏性变更
 
-- **Plugin manifest**: A plugin folder now uses `file-lite-plugin.json`; `manifest.json` is no longer read, so an older plugin archive must be updated to the new file name (backend).
-- **Plugin API**: complete refactor plugin V2 API.
+- **插件清单**：插件文件夹现在使用 `file-lite-plugin.json`；`manifest.json` 不再被读取，因此旧插件压缩包必须更新为新的文件名（后端）。
+- **插件 API**：完整重构插件 V2 API。
 ### UI
 
-- **Language setting**: The language option in Settings appends the fixed suffix ` / Language` to its label (frontend).
-- **Title**: The browser tab title no longer includes the version number (frontend).
-- **About**: Settings has an About section showing the version, and the `file-lite` name links to the GitHub repository (frontend).
-- **Plugins menu**: Installed plugins moved out of the global menu's submenu into their own button next to it, which appears only when at least one plugin is installed (frontend).
-- **App windows**: An app opens full screen only when the screen is 800px wide or narrower; wider screens open it as a floating, resizable window (frontend).
+- **语言设置**：设置中的语言选项在其标签后附加固定后缀 ` / Language`（前端）。
+- **标题**：浏览器标签页标题不再包含版本号（前端）。
+- **关于**：设置中有一个“关于”部分显示版本，并且 `file-lite` 名称链接到 GitHub 仓库（前端）。
+- **插件菜单**：已安装插件从全局菜单的子菜单中移出，放到其旁边自己的按钮中；仅当至少安装了一个插件时该按钮才出现（前端）。
+- **应用窗口**：仅当屏幕宽度为 800px 或更窄时，应用才全屏打开；更宽的屏幕会以可调整大小的浮动窗口打开（前端）。
 
-### Features
+### 功能
 
-- **Languages**: The interface can now be set to Traditional Chinese and Russian (frontend).
-- **Batch Rename**: Selected files or folders can be launched from the explorer's More menu into a new Batch Rename app with rule chains, preview, conflict checks, rename, undo/redo and CSV/JSON/shell export (frontend).
-- **Batch Rename**: Files and folders can be imported in one selection, including a mixed explorer selection; a folder is renamed as a single entry instead of being expanded, so the separate Import Folder action is gone (frontend).
-- **SDK**: Built-in apps and plugins can rename entries, query existing paths, read one entry, create directories and list recursively; selection-based apps can register for `files`, `folder` and `folders` without becoming Open With targets (frontend, backend).
-- **Updates**: Settings can check GitHub for a newer release on the stable or preview channel, open its release notes, and download, verify and install it while showing progress before the app restarts (frontend, backend).
-- **Linked plugins**: A plugin in the data directory's `plugins/` folder can now be a link to a folder or an `.html` file elsewhere, so a plugin's build output can be used without copying it (backend).
-- **Plugin SDK**: Built-in apps and plugins now share one API; plugins can read text files in their own encoding, build stream URLs, stream a file in chunks, inspect and update their launch state, select or reveal files in the explorer, and open the file picker (frontend).
-- **Plugin manifest**: The manifest accepts `description` and `repo` metadata used by the prebuilt plugin catalog (backend).
-- **File picker**: The file manager's picker is now one dialog shared by everything: single files, several files, a folder, a mixed selection of files and folders, or a save target with a file name, opened through the SDK (`pick`) instead of each caller embedding its own window; saving onto an existing name asks before replacing it (frontend).
-- **Text editor**: The menu bar has one File entry (Refresh stays next to it), Open / Save / Save As choose their file in the file manager instead of a browser dialog, and unsaved changes are marked with a dot in the window title instead of a `*` in the menu (frontend).
-- **Player picker**: Opening a server video or subtitle from the player's settings uses the shared picker (frontend).
-- **Plugin menus**: Open, Save and Save As default to the file manager; opening and saving on this computer are a separate group below them, and `Ctrl+O` / `Ctrl+Shift+S` follow the same default (frontend).
+- **语言**：界面现在可以设置为繁体中文和俄语（前端）。
+- **批量重命名**：可以从资源管理器的“更多”菜单将选中的文件或文件夹启动到新的批量重命名应用中，支持规则链、预览、冲突检查、重命名、撤销/重做以及 CSV/JSON/shell 导出（前端）。
+- **批量重命名**：可以在一次选择中导入文件和文件夹，包括混合的资源管理器选择；文件夹作为单个条目重命名而不会被展开，因此单独的“导入文件夹”操作已被移除（前端）。
+- **SDK**：内置应用和插件可以重命名条目、查询现有路径、读取单个条目、创建目录并递归列出；基于选择的应用可以注册 `files`、`folder` 和 `folders`，而不会成为“打开方式”目标（前端、后端）。
+- **更新**：设置可以在稳定版或预览版通道中检查 GitHub 上的较新版本，打开其发行说明，并在应用重启前显示进度地下载、校验和安装它（前端、后端）。
+- **链接插件**：数据目录 `plugins/` 文件夹中的插件现在可以是其他位置文件夹或 `.html` 文件的链接，因此无需复制即可使用插件的构建输出（后端）。
+- **插件 SDK**：内置应用和插件现在共享同一个 API；插件可以以其自身编码读取文本文件、构建流 URL、分块流式传输文件、检查和更新其启动状态、在资源管理器中选择或显示文件，以及打开文件选择器（前端）。
+- **插件清单**：清单接受 `description` 和 `repo` 元数据，供预构建插件目录使用（后端）。
+- **文件选择器**：文件管理器的选择器现在是一个由所有功能共享的对话框：单个文件、多个文件、一个文件夹、文件和文件夹的混合选择，或带文件名的保存目标，通过 SDK（`pick`）打开，而不是让每个调用方嵌入自己的窗口；保存到现有名称时会先询问是否替换（前端）。
+- **文本编辑器**：菜单栏只有一个“文件”条目（“刷新”保留在它旁边），“打开”/“保存”/“另存为”在文件管理器中选择文件，而不是使用浏览器对话框，未保存的更改在窗口标题中用圆点标记，而不是在菜单中用 `*` 标记（前端）。
+- **播放器选择器**：从播放器设置中打开服务器视频或字幕时使用共享选择器（前端）。
+- **插件菜单**：打开、保存和另存为默认使用文件管理器；在这台电脑上打开和保存是它们下方的单独分组，且 `Ctrl+O` / `Ctrl+Shift+S` 遵循相同的默认行为（前端）。
 
-### Fixes
+### 修复
 
-- **File picker**: A new pick no longer inherits the filter from the previous one, so `pick` without `extensions` shows every file (frontend).
-- **Text editor**: A text file opened for the first time showed an empty editor until the window was closed and opened again (frontend).
-- **Unsaved prompt**: The dialog asks whether to discard the changes, with a Discard button, instead of "continue to exit/reload" (frontend).
-- **Monaco Editor plugin**: Documents open and save in their own encoding, the window title is the file's full path, and the status line no longer says "Opening …" long after the document has loaded (frontend).
-- **Markdown Viewer plugin**: A GB18030 document renders correctly, and the file is read as a stream instead of one buffer (frontend).
-- **Webamp Player plugin**: Tracks play straight from the stream URL, so a playlist no longer reads every file into memory (frontend).
-- **Boxed Wine plugin**: Programs and archives are streamed into the emulated drive with progress, instead of being buffered first (frontend).
-- **ONLYOFFICE plugin**: The welcome page offers Open (from the file manager) and Open from this computer; a new document asks where to save it and is written as soon as it is created; Save (Ctrl+S or the toolbar button) now really writes the file instead of only reporting "all changes saved", and nothing is written without that action; the window title shows `·` while the editor has changes and `●` when the editor saved but the file manager still has the old file (spreadsheets commit a cell on blur); the title bar can no longer rename the document; Save copy asks for its target instead of auto-naming a file (frontend).
-- **Breadcrumb**: On Windows, a location that has its own name (Home, a network location) is labeled by that name in the address bar instead of showing its full path (frontend).
+- **文件选择器**：新的选择不再继承上一次的过滤器，因此不带 `extensions` 的 `pick` 会显示所有文件（前端）。
+- **文本编辑器**：首次打开文本文件时会显示空编辑器，直到关闭窗口并再次打开（前端）。
+- **未保存提示**：对话框会询问是否放弃更改，并带有一个“放弃”按钮，而不是“继续退出/重新加载”（前端）。
+- **Monaco 编辑器插件**：文档以其自身编码打开和保存，窗口标题是文件的完整路径，并且状态行在文档加载很久后不再显示“正在打开 …”（前端）。
+- **Markdown 查看器插件**：GB18030 文档可以正确渲染，并且文件以流而不是单个缓冲区读取（前端）。
+- **Webamp 播放器插件**：曲目直接从流 URL 播放，因此播放列表不再将每个文件读入内存（前端）。
+- **Boxed Wine 插件**：程序和压缩包以带进度的方式流式传输到模拟驱动器中，而不是先缓冲（前端）。
+- **ONLYOFFICE 插件**：欢迎页提供“打开”（从文件管理器）和“从这台电脑打开”；新文档会询问保存位置，并在创建后立即写入；保存（Ctrl+S 或工具栏按钮）现在会真正写入文件，而不是仅报告“所有更改已保存”，且没有该操作就不会写入任何内容；当编辑器有更改时窗口标题显示 `·`，当编辑器已保存但文件管理器仍持有旧文件时显示 `●`（电子表格在失焦时提交单元格）；标题栏不能再重命名文档；“保存副本”会询问其目标，而不是自动命名文件（前端）。
+- **面包屑**：在 Windows 上，拥有自身名称的位置（主目录、网络位置）在地址栏中以其名称标记，而不是显示完整路径（前端）。
 
-### Engineering
+### 工程
 
-- **Plugin catalog**: `plugins-repo/index.json` is generated by `plugins-repo/generate.mjs`; `--readme` regenerates the README list from `index.json` and the manually maintained `download.json`.
-- **Generated declarations**: `frontend/components.d.ts` is no longer committed; the type-check script regenerates it, so dev and build no longer leave conflicting versions in the working tree (frontend).
-- **Packaging**: Release zips put `file-lite-go(.exe)` at the archive root instead of inside a platform folder (backend).
-- **Build tag**: Release builds embed their exact tag, so a pre-release compares against the version it actually is (backend).
+- **插件目录**：`plugins-repo/index.json` 由 `plugins-repo/generate.mjs` 生成；`--readme` 根据 `index.json` 和手动维护的 `download.json` 重新生成 README 列表。
+- **生成的声明**：`frontend/components.d.ts` 不再提交；类型检查脚本会重新生成它，因此开发和构建不再在工作树中留下冲突版本（前端）。
+- **打包**：发布 zip 将 `file-lite-go(.exe)` 放在压缩包根目录，而不是平台文件夹内（后端）。
+- **构建标签**：发布构建会嵌入其确切的标签，因此预发布版本会与它实际的版本进行比较（后端）。
 
 ## 1.5.2
 
 ### UI
 
-- **Folder view**: The list or grid view is saved per folder and inherited by its subfolders, instead of one global view for every folder (frontend).
+- **文件夹视图**：列表或网格视图按文件夹保存并由其子文件夹继承，而不是所有文件夹共用一个全局视图（前端）。
 
-### Fixes
+### 修复
 
-- **Folder state**: The sort mode is saved per folder and inherited by subfolders (frontend).
-- **Subtitles**: A subtitle added outside File Lite shows up in an already open player after its folder is refreshed, without reloading the page (frontend).
+- **文件夹状态**：排序模式按文件夹保存并由子文件夹继承（前端）。
+- **字幕**：在 File Lite 外部添加的字幕，会在其文件夹刷新后显示在已打开的播放器中，无需重新加载页面（前端）。
 
 ## 1.5.1
 
 ### UI
 
-- **Terminal menu**: The first menu entry is now Open Web UI, which opens the loopback page directly instead of the IP selector (backend).
-- **Toolbar**: The eye button that toggled hidden files is now Properties, which opens the Properties window for the current selection; Ctrl+H still toggles hidden files (frontend).
-- **Properties**: The toolbar Properties button also works with nothing selected and then shows the current folder (frontend).
-- **Paths**: The More menu of a selection and a folder's address-bar menu can copy a path with Windows backslashes, next to Copy Path (frontend).
-- **Subtitles**: Every subtitle matching the video is now found, including files kept in a subtitle folder beside it such as `SRT/`, `Subs/` or `字幕/`, and can be selected in the native track menu or the Artplayer settings menu (frontend).
-- **Subtitle style**: Artplayer subtitles are larger and sit farther from the bottom edge (frontend).
-- **Settings**: The Data section is now File Management and holds Show hidden files, Show folders first and Disable preview (frontend).
-- **Fullscreen**: The global menu no longer toggles browser fullscreen; every app window has a fullscreen button in its title bar that fills the screen with that window's content, and Esc leaves it (frontend).
-- **Fonts**: The interface uses the system UI font stack instead of Inter/Avenir (frontend).
-- **Player menus**: The playback speed and loop mode buttons now toggle their menus open and closed on click, stay highlighted while open, and open above the control bar (frontend).
+- **终端菜单**：第一个菜单条目现在是“打开 Web UI”，它直接打开回环页面，而不是 IP 选择器（后端）。
+- **工具栏**：用于切换隐藏文件的眼睛按钮现在变为“属性”，它会为当前选择打开属性窗口；Ctrl+H 仍可切换隐藏文件（前端）。
+- **属性**：工具栏的属性按钮在没有选中任何内容时也可用，此时会显示当前文件夹（前端）。
+- **路径**：选择的“更多”菜单和文件夹的地址栏菜单可以在“复制路径”旁边复制带 Windows 反斜杠的路径（前端）。
+- **字幕**：现在可以找到与视频匹配的所有字幕，包括保存在其旁字幕文件夹中的文件，例如 `SRT/`、`Subs/` 或 `字幕/`，并且可以在原生轨道菜单或 Artplayer 设置菜单中选择（前端）。
+- **字幕样式**：Artplayer 字幕更大，并且距离底部边缘更远（前端）。
+- **设置**：“数据”部分现在为“文件管理”，包含“显示隐藏文件”、“优先显示文件夹”和“禁用预览”（前端）。
+- **全屏**：全局菜单不再切换浏览器全屏；每个应用窗口的标题栏中都有一个全屏按钮，可用该窗口的内容填满屏幕，按 Esc 退出（前端）。
+- **字体**：界面使用系统 UI 字体栈，而不是 Inter/Avenir（前端）。
+- **播放器菜单**：播放速度和循环模式按钮现在点击时会切换其菜单的打开和关闭状态，打开时保持高亮，并在控制栏上方打开（前端）。
 
-### Features
+### 功能
 
-- **Background themes**: Settings has a separate Theme dropdown with Default and Translucent; Translucent uses a pickable wallpaper (preset, URL, uploaded image or an image's More context menu) behind semi-transparent surfaces, the light/dark and background settings stay local to the browser, and the color theme still syncs across devices (frontend).
-- **Public links**: Selected files can be copied as a public link that expires after 3 hours, 24 hours, 7 days or 30 days, or downloaded as an M3U playlist, so an external player such as PotPlayer can open the video without signing in (frontend, backend).
-- **Session**: The access token now expires after 15 minutes and renews itself while the app is open or used, so a stolen token is short-lived without signing the user out (frontend, backend).
-- **Session lifetime**: A session that sits unused for 30 days asks for the password again; the renewal window slides on use (frontend, backend).
-- **Session upgrade**: Sessions created before 1.5.1 sign in once after the update (backend).
-- **Ticket tiers**: The IP Chooser can issue a login ticket that lasts 15 minutes, 1 hour, 8 hours, or 24 hours, or the persistent renewable session (frontend, backend).
-- **Temporary sessions**: A fixed-lifetime ticket logs the device out when it expires, cannot renew, and cannot mint further tickets; the terminal's printed ticket keeps the persistent behaviour (frontend, backend).
-- **Ticket links**: A browser that is already signed in ignores a ticket link instead of replacing its current session or tier (frontend, backend).
-- **Login tickets**: A ticket link now stays valid for five minutes instead of two, so there is more time to open it or scan the QR code (backend).
-- **Ticket format**: A login ticket is now ten lowercase letters and digits instead of eight mixed-case characters, so it is easier to type (backend).
-- **IP Chooser**: The page no longer shows a WebSocket disconnected notice, because it never opens a socket (frontend).
-- **Login**: Remember login status is unchecked by default; ticket links remain persistent (frontend, backend).
-- **Windows 32-bit**: The release now includes a 32-bit Windows build that runs on Windows 7 or later (backend).
+- **背景主题**：设置中有一个单独的“主题”下拉框，包含“默认”和“半透明”；“半透明”在半透明表面背后使用可选壁纸（预设、URL、上传图片或图片的“更多”上下文菜单），浅色/深色和背景设置保留在浏览器本地，而颜色主题仍会跨设备同步（前端）。
+- **公开链接**：选中的文件可以复制为在 3 小时、24 小时、7 天或 30 天后过期的公开链接，或下载为 M3U 播放列表，因此外部播放器如 PotPlayer 无需登录即可打开视频（前端、后端）。
+- **会话**：访问令牌现在在 15 分钟后过期，并在应用打开或使用时自动续期，因此被盗令牌的有效期很短，而不会让用户退出登录（前端、后端）。
+- **会话有效期**：未使用状态持续 30 天的会话会再次要求输入密码；续期窗口在使用时滑动（前端、后端）。
+- **会话升级**：在 1.5.1 之前创建的会话在更新后登录一次（后端）。
+- **票据档位**：IP 选择器可以签发有效期为 15 分钟、1 小时、8 小时或 24 小时的登录票据，或持久可续期的会话（前端、后端）。
+- **临时会话**：固定有效期票据会在过期时注销设备，不能续期，也不能再签发票据；终端打印的票据保持持久行为（前端、后端）。
+- **票据链接**：已登录的浏览器会忽略票据链接，而不是替换其当前会话或档位（前端、后端）。
+- **登录票据**：票据链接现在保持有效五分钟，而不是两分钟，因此有更多时间打开它或扫描二维码（后端）。
+- **票据格式**：登录票据现在是十个小写字母和数字，而不是八个混合大小写字符，因此更容易输入（后端）。
+- **IP 选择器**：页面不再显示 WebSocket 已断开通知，因为它从不打开套接字（前端）。
+- **登录**：“记住登录状态”默认未勾选；票据链接仍为持久（前端、后端）。
+- **Windows 32 位**：发布版本现在包含一个 32 位 Windows 构建，可在 Windows 7 或更高版本上运行（后端）。
 
-### Fixes
+### 修复
 
-- **HTTPS/HTTP switch**: Auth cookies are now named per scheme, so a browser that once opened the HTTPS URL can sign in over HTTP again instead of being stuck at `not signed in`; existing sessions sign in once after the update (backend, frontend).
-- **Login links**: Every printed address now has its own one-time ticket, so opening the loopback link no longer makes the LAN link fail; a ticket is still accepted only once (backend).
-- **IP Chooser**: Refreshing the ticket keeps the address that was selected instead of switching back to the default one (frontend).
-- **Auth errors**: A rejected request or sign-in now says why — for example `Unauthorized: wrong password` or `Unauthorized: ticket is invalid or already used` — instead of a bare Unauthorized (backend).
-- **Login attempts**: A wrong password now needs 15 failures from one IP before the 15-minute ban instead of 5, so mistyping a password no longer locks the user out so easily (backend).
-- **Windows restart**: Restarting the backend from a terminal opens a terminal window for the new process instead of continuing in the background, so the TUI comes back (backend).
-- **Media playback**: A video, thumbnail, or download requested after the access token expired now renews the session on that read itself, so playback continues from where it was instead of stopping or reloading, and the client-side media recovery is gone (frontend, backend).
-- **Player covers**: The music player still shows embedded covers when content previews are disabled; on a CD-ROM the playing track parses its cover once and caches it, and playlist rows only read the cache (frontend).
-- **Optical previews**: A file list on a CD-ROM now shows thumbnails that are already in the browser cache instead of hiding every preview, but never generates a new one (frontend).
-- **Playback controls**: The two time labels keep their full width in a narrow player window; only the progress bar between them shrinks (frontend).
-- **Resume playback**: The file list's resume button no longer restarts the track that is already playing or makes its title, artist and lyrics disappear (frontend).
-- **Lyrics**: Tracks whose timed lyrics live in a non-standard tag field (for example `UNSYNCED LYRICS`) now show them in the player instead of appearing to have none (frontend).
-- **Column resize**: The divider between two file-table column headers can be grabbed on both sides, and it highlights on hover; the drag area no longer stops at the header cell's edge (frontend).
-- **Translations**: A string a locale has not translated yet falls back to English instead of showing the raw key, and the Chinese login validity period label is back (frontend).
-- **Group headers**: The pinned group header now scrolls horizontally with the file list/table instead of staying fixed at the left edge and misaligning with the columns (frontend).
+- **HTTPS/HTTP 切换**：认证 Cookie 现在按协议方案命名，因此曾经打开过 HTTPS URL 的浏览器可以再次通过 HTTP 登录，而不是卡在 `not signed in`；现有会话在更新后登录一次（后端、前端）。
+- **登录链接**：现在每个打印的地址都有自己的一次性票据，因此打开回环链接不再使局域网链接失败；票据仍然只被接受一次（后端）。
+- **IP 选择器**：刷新票据时会保留已选中的地址，而不是切回默认地址（前端）。
+- **认证错误**：被拒绝的请求或登录现在会说明原因——例如 `Unauthorized: wrong password` 或 `Unauthorized: ticket is invalid or already used`——而不是仅显示 Unauthorized（后端）。
+- **登录尝试**：现在一个 IP 需要连续 15 次输错密码才会触发 15 分钟封禁，而不是 5 次，因此输错密码不再那么容易锁定用户（后端）。
+- **Windows 重启**：从终端重启后端会为新进程打开终端窗口，而不是继续在后台运行，因此 TUI 会回来（后端）。
+- **媒体播放**：访问令牌过期后请求的视频、缩略图或下载现在会在该读取操作本身上续期会话，因此播放会从原处继续，而不是停止或重新加载，客户端媒体恢复逻辑已被移除（前端、后端）。
+- **播放器封面**：当禁用内容预览时，音乐播放器仍会显示内嵌封面；在 CD-ROM 上，播放中的曲目会解析一次封面并缓存，播放列表行只读取缓存（前端）。
+- **光盘预览**：CD-ROM 上的文件列表现在会显示已在浏览器缓存中的缩略图，而不是隐藏所有预览，但绝不会生成新缩略图（前端）。
+- **播放控件**：两个时间标签在窄播放器窗口中保持完整宽度；只有它们之间的进度条会收缩（前端）。
+- **恢复播放**：文件列表的续播按钮不再重新开始已播放的曲目，也不会让标题、艺术家和歌词消失（前端）。
+- **歌词**：带有位于非标准标签字段（例如 `UNSYNCED LYRICS`）的时间轴歌词的曲目现在会在播放器中显示，而不是看起来没有歌词（前端）。
+- **列宽调整**：两个文件表列标题之间的分隔条可以从两侧抓取，并在悬停时高亮；拖动区域不再在标题单元格边缘停止（前端）。
+- **翻译**：某个语言区域尚未翻译的字符串会回退到英语，而不是显示原始键，并且中文登录有效期标签已恢复（前端）。
+- **分组标题**：固定的分组标题现在会随文件列表/表格水平滚动，而不是固定在左边缘并与列错位（前端）。
 
 ## 1.5.0
 
 ### UI
 
-- **Endless Gallery**: The thumbnail strip is a row of its own under the picture instead of an overlay on top of it, and a mini handle centred on its top edge collapses and expands it (frontend).
-- **Endless Gallery zoom**: Holding the right mouse button while scrolling zooms around the pointer, and the right button no longer drags the picture or opens the browser's menu (frontend).
-- **Text Sync**: Opening the app focuses the textarea, so typing (or pasting) can start right away (frontend).
-- **Utility windows**: Speed Test and Keyboard Shortcuts open as normal windows instead of maximised (frontend).
-- **Gallery controls**: The whole overlay layer — navigation buttons, the collection button at the bottom left, the zoom toolbar, the thumbnail strip and its progress band — shares one palette that follows the theme (light surfaces with dark icons in light mode, dark surfaces with light icons in dark mode), and the wheel and the navigation buttons step through media instantly instead of sliding; only a swipe still animates (frontend).
-- **Settings**: The Preview section is now Data and no longer has an Image cache row of its own (the cache is cleared from Local data); the Page section is gone and Title moved to the end of Appearance (frontend).
-- **Delete dialog**: The delete confirmation lists the file and folder names in bold, shows folder names in the danger colour, and lists at most the first five names (frontend).
-- **Settings**: Theme, app preferences, page title, preview cache and development actions open in a Settings window instead of nested menu items (frontend).
-- **Drive icons**: Storage icons use the outline form when that icon exists (frontend).
-- **File system**: Hovering a drive shows its file system (ext4, NTFS, 9p, iso9660, …) in the tooltip (frontend, backend).
-- **Extract**: Opening an unsupported file shows File Viewer, Extract... (when the archive can be extracted), and Open in Browser (frontend).
-- **IP Chooser**: On a wide screen the address list scrolls on the left and the QR code stays on the right; on a narrow screen the QR code sits above a scrolling list (frontend).
-- **App windows**: Pressing Esc closes the active app window. In the gallery, Esc first closes the end-of-gallery overlay (frontend).
-- **Properties**: Properties opens as its own small window, not maximised and centred in the viewport, and each selection opens another one that can be minimised (frontend).
-- **Color themes**: Each accent color uses a darker shade in light mode and a lighter shade in dark mode, and switching the mode applies the matching shade (frontend).
-- **Icons**: New icon set across the gallery, media player, video player, file viewer and text sync, with outline file icons and distinct icons for common file types (frontend).
-- **Grid badges**: Grid view shows each file’s default app badge, and plugins are listed in a submenu when no built-in app matches (frontend).
-- **Folder previews**: The folder tab on thumbnail previews is drawn as a folder-shaped trapezoid instead of a rounded bar (frontend).
-- **Top bar**: The top bar now holds the page title, global menu, tab strip, sidebar toggle and shared transfer panel (frontend).
-- **Sidebar**: The sidebar uses the raised surface colour, keeps its Storage heading pinned, remembers visibility, and highlights the current favourite or drive (frontend).
-- **Breadcrumbs**: A storage icon on the left opens the volume list and breadcrumbs collapse when the pane is narrow, the subfolder dropdown highlights the current folder, and Up navigation stops at the starting location (frontend).
-- **Breadcrumb fit**: Long paths keep as many trailing segments as fit the address bar width, instead of always collapsing to the last two, and stay correct after a refresh or a tab switch (frontend).
-- **Menus**: Context menus have a border and dark-mode shadow, show existing shortcuts, and use title-cased Config labels and Material theme names (frontend).
-- **Menu rendering**: Context menus and the text editor menu bar now use vgo-ui’s menu component, so their colours and dark mode come from the shared theme tokens (frontend).
-- **Menu buttons**: The top-bar Menu button and the file list Menu button toggle their menu open and closed, and stay highlighted while it is open (frontend).
-- **Breadcrumb menu**: The caret after a breadcrumb segment opens its subfolder list as a vgo-ui dropdown menu (frontend).
-- **Transfer panel**: The transfer panel has separate Transfers and Tasks tabs with their own summaries, actions, row layout, progress wash, type icons and status badges (frontend).
-- **In-place updates**: Finished file operations update the current folder in place, and reloads keep the list, selection and scroll position (frontend).
-- **Folder errors**: Folder open failures show the reason and a Try again button in the list area (frontend).
-- **Drag and drop**: Drag and drop highlights targets, auto-scrolls the list, supports Ctrl-drag duplication, and uploads system files onto folders, breadcrumbs, favourites and drives (frontend).
-- **Split view**: Split view has a narrower divider drag area, per-pane list/grid and icon size, focus outline, and remembered split (frontend).
-- **Tabs**: New tabs and new split panes inherit the view they were opened from, and middle-clicking a drive, favourite, breadcrumb or toolbar Back/Forward/Up opens the target in a new tab (frontend).
-- **Tab strip**: Tabs use a Firefox-style floating rounded box. Every closable tab shows a close button when there is room; when the strip is crowded, inactive tabs keep the folder icon and the active tab swaps the icon for close (frontend).
-- **Tab icons**: A tab opened at a volume root shows that volume’s icon instead of the folder icon (frontend).
-- **Covers**: The player loads each queue item’s embedded cover from the shared thumbnail cache at thumbnail size instead of decoding the full-size artwork, and hides covers when content previews are disabled (frontend).
-- **Compact layout**: The explorer toolbar and file list switch to a compact layout based on pane width, and a narrow toolbar stacks the navigation buttons above a full-width address bar (frontend).
-- **Sort inheritance**: A folder without its own sort or grouping setting follows the nearest ancestor that has one, then the default (frontend).
-- **View presets**: The View menu has By Name / By Modified / By Size / By Type / By Date shortcuts that set sort + grouping in one click and reverse on a second click; they also apply to subfolders through inheritance (frontend).
-- **Shortcuts**: Keyboard shortcuts are listed in a live menu (`?`), with additional shortcuts for tabs, sidebar, menu and app windows (frontend).
-- **Favourites**: Sidebar favourites use a starred folder icon, and the toolbar star toggle sits next to Refresh (frontend).
-- **Favourites menu**: Right-clicking the toolbar star lists every starred folder and opens the one you pick (frontend).
-- **Clear local data**: The Clear Local Data dialog lists each kind of local data with its own checkbox, all selected by default, so only the ticked ones are cleared (frontend).
-- **Gallery background**: The Endless Gallery transparency checkerboard follows the theme, using light greys in light mode, and its navigation arrows keep dark buttons in every theme so they stay visible (frontend).
-- **Gallery keyboard**: In the End of gallery overlay, the arrow keys move focus between its buttons instead of only Tab; Home and End jump to the first and last item, and clicking the zoom percentage resets the zoom (frontend).
-- **New file and folder**: Create File and Create Folder focus the name and select the suggested text so it can be replaced immediately (frontend).
+- **无尽画廊**：缩略图条现在是图片下方独立的一行，而不是覆盖在图片上方，其顶部边缘居中有一个迷你手柄用于折叠和展开（前端）。
+- **无尽画廊缩放**：按住鼠标右键并滚动会围绕指针缩放，右键不再拖动图片或打开浏览器菜单（前端）。
+- **文本同步**：打开应用时会聚焦文本区域，因此可以立即开始输入（或粘贴）（前端）。
+- **实用工具窗口**：测速和键盘快捷键以普通窗口打开，而不是最大化（前端）。
+- **画廊控件**：整个覆盖层——导航按钮、左下角的收藏按钮、缩放工具栏、缩略图条及其进度带——共享一套跟随主题的配色（浅色模式下为浅色表面配深色图标，深色模式下为深色表面配浅色图标），滚轮和导航按钮会立即切换媒体而不滑动；只有轻扫仍然有动画（前端）。
+- **设置**：“预览”部分现在为“数据”，不再有自己的“图片缓存”行（缓存在“本地数据”中清除）；“页面”部分已移除，“标题”移至“外观”末尾（前端）。
+- **删除对话框**：删除确认以粗体列出文件和文件夹名称，以危险色显示文件夹名称，并最多列出前五个名称（前端）。
+- **设置**：主题、应用偏好设置、页面标题、预览缓存和开发操作在设置窗口中打开，而不是嵌套菜单项（前端）。
+- **驱动器图标**：当存在轮廓形式的存储图标时使用该形式（前端）。
+- **文件系统**：悬停驱动器时，工具提示中会显示其文件系统（ext4、NTFS、9p、iso9660 等）（前端、后端）。
+- **解压**：打开不支持的文件时显示“文件查看器”、“解压...”（当压缩包可解压时）和“在浏览器中打开”（前端）。
+- **IP 选择器**：宽屏下地址列表在左侧滚动，二维码保持在右侧；窄屏下二维码位于可滚动列表上方（前端）。
+- **应用窗口**：按 Esc 关闭当前活动应用窗口。在画廊中，Esc 首先关闭画廊结束覆盖层（前端）。
+- **属性**：属性作为独立的小窗口打开，不最大化并在视口中居中，每次选择都会打开另一个可最小化的窗口（前端）。
+- **颜色主题**：每种强调色在浅色模式下使用较深色调，在深色模式下使用较浅色调，切换模式时会应用匹配的色调（前端）。
+- **图标**：画廊、媒体播放器、视频播放器、文件查看器和文本同步使用新的图标集，包含轮廓文件图标以及针对常见文件类型的独特图标（前端）。
+- **网格徽标**：网格视图显示每个文件的默认应用徽标，当没有内置应用匹配时，插件会列在子菜单中（前端）。
+- **文件夹预览**：缩略图预览上的文件夹标签绘制为文件夹形状的梯形，而不是圆角条（前端）。
+- **顶栏**：顶栏现在包含页面标题、全局菜单、标签栏、侧边栏开关和共享传输面板（前端）。
+- **侧边栏**：侧边栏使用凸起表面颜色，保持其“存储”标题固定，记住可见性，并高亮当前收藏或驱动器（前端）。
+- **面包屑**：左侧的存储图标打开卷列表，当窗格变窄时面包屑会折叠，子文件夹下拉框高亮当前文件夹，向上导航会在起始位置停止（前端）。
+- **面包屑适配**：长路径会保留尽可能多的末尾段以适应地址栏宽度，而不是总是折叠到最后两段，并且在刷新或切换标签页后仍保持正确（前端）。
+- **菜单**：上下文菜单有边框和深色模式阴影，显示现有快捷键，并使用首字母大写的 Config 标签和 Material 主题名称（前端）。
+- **菜单渲染**：上下文菜单和文本编辑器菜单栏现在使用 vgo-ui 的菜单组件，因此其颜色和深色模式来自共享主题令牌（前端）。
+- **菜单按钮**：顶栏的“菜单”按钮和文件列表的“菜单”按钮会切换其菜单的打开和关闭状态，并在打开时保持高亮（前端）。
+- **面包屑菜单**：面包屑段后的插入符号会以 vgo-ui 下拉菜单打开其子文件夹列表（前端）。
+- **传输面板**：传输面板有独立的“传输”和“任务”标签页，拥有各自的摘要、操作、行布局、进度填充、类型图标和状态徽标（前端）。
+- **原地更新**：完成的文件操作会原地更新当前文件夹，重新加载会保留列表、选择和滚动位置（前端）。
+- **文件夹错误**：文件夹打开失败时，会在列表区域显示原因和“重试”按钮（前端）。
+- **拖放**：拖放会高亮目标、自动滚动列表、支持 Ctrl 拖动复制，并将系统文件上传到文件夹、面包屑、收藏夹和驱动器（前端）。
+- **分屏视图**：分屏视图具有更窄的分隔条拖动区域、每个窗格独立的列表/网格和图标大小、焦点轮廓，并记住分屏（前端）。
+- **标签页**：新标签页和新分屏窗格会继承打开它们时的视图，中键单击驱动器、收藏夹、面包屑或工具栏的后退/前进/向上会在新标签页中打开目标（前端）。
+- **标签栏**：标签页使用 Firefox 风格的浮动圆角框。每个可关闭标签页在有空间时显示关闭按钮；当标签栏拥挤时，非活动标签页保留文件夹图标，活动标签页将图标替换为关闭按钮（前端）。
+- **标签页图标**：在卷根目录打开的标签页会显示该卷的图标，而不是文件夹图标（前端）。
+- **封面**：播放器从共享缩略图缓存中以缩略图尺寸加载每个队列项的内嵌封面，而不是解码全尺寸封面图，并在禁用内容预览时隐藏封面（前端）。
+- **紧凑布局**：资源管理器工具栏和文件列表会根据窗格宽度切换到紧凑布局，窄工具栏会将导航按钮堆叠在全宽地址栏上方（前端）。
+- **排序继承**：没有自身排序或分组设置的文件夹会跟随最近的有该设置的祖先，然后跟随默认值（前端）。
+- **视图预设**：“视图”菜单有“按名称”/“按修改时间”/“按大小”/“按类型”/“按日期”快捷方式，一键设置排序 + 分组，再次点击则反向；它们也会通过继承应用于子文件夹（前端）。
+- **快捷键**：键盘快捷键在实时菜单（`?`）中列出，并包含标签页、侧边栏、菜单和应用窗口的额外快捷键（前端）。
+- **收藏夹**：侧边栏收藏夹使用带星标的文件夹图标，工具栏星标开关位于“刷新”旁边（前端）。
+- **收藏夹菜单**：右键单击工具栏星标会列出所有已加星标的文件夹，并打开你选择的那个（前端）。
+- **清除本地数据**：“清除本地数据”对话框列出每种本地数据及其独立复选框，默认全部选中，因此只清除勾选的项（前端）。
+- **画廊背景**：无尽画廊的透明棋盘格跟随主题，在浅色模式下使用浅灰色，其导航箭头在所有主题中保持深色按钮以便可见（前端）。
+- **画廊键盘**：在“画廊结束”覆盖层中，方向键会在其按钮之间移动焦点，而不仅仅是 Tab；Home 和 End 跳到第一项和最后一项，点击缩放百分比会重置缩放（前端）。
+- **新建文件和文件夹**：创建文件和创建文件夹会聚焦名称并选中建议文本，以便立即替换（前端）。
 
-### Features
+### 功能
 
-- **Settings shortcut**: Ctrl+, opens Settings and closes it again, and the global menu shows the shortcut next to the Settings entry (frontend).
-- **Interface language**: The frontend is now translatable. On a first visit the language is detected from the browser and saved in the server settings; Appearance has a Language selector. English is the base language, Simplified Chinese builds on it (untranslated entries fall back to English), and a language file is only downloaded when that language is in use (frontend).
-- **Gallery delete**: The Endless Gallery can delete the current file with Del or the new button under Locate. After confirming, it shows the next item when you were browsing forward and the previous one when you were browsing back, and deleting the last item leaves the empty state (frontend).
-- **Last opened media**: Turning Remember last opened media off keeps the remembered file per folder instead of clearing it; dropping it is explicit, from the explorer's clear button or Clear local data (frontend).
-- **App windows**: The Single app instance setting is gone; opening an app again reuses its window when the app list marks that app `singleInstance` (frontend).
-- **Thumbnails**: Moving, renaming or copying a file or folder reuses its cached thumbnails, including a folder's contents, and deleting it drops them instead of leaving them to be evicted (frontend).
-- **Optical media**: ISO 9660 and UDF mounts, and Windows CD-ROM drives, show up as their own volumes with a disc icon. Content previews stay off on them, thumbnail requests are refused, and directory listings use a lower stat concurrency (frontend, backend).
-- **Previews**: Turning off Disable Preview leaves the thumbnail cache in place, and Image Cache stays in the menu so it can still be cleared on its own (frontend).
-- **Auth**: The login token is kept in an HttpOnly cookie, so page scripts can no longer read it, the WebSocket URL no longer carries it, and logout clears it on the server (frontend, backend).
-- **IP Chooser**: The IP chooser opens from the main menu in a new page, so the file manager stays on its current folder. It loads its address list and QR code through an authenticated API call, so the QR code always carries a freshly issued login ticket instead of one encoded in the URL (frontend, backend).
-- **Leave guard**: While an upload or an in-page download is still running, refreshing, closing, or leaving for another page asks you to stay. Server tasks no longer trigger it: they keep running on the server and come back in the transfers panel after a reload (frontend).
-- **Plugins**: Plugins can be dropped into the server plugins folder, appear in the main menu, open in windows, and can read/write files and list directories (frontend, backend).
-- **Plugin names**: A plugin folder or HTML file can use any name. Names starting with `.` and other file types in the plugins folder are still ignored (backend).
-- **Tabs**: The explorer has built-in tabs that remember folder, selection, filter and scroll, can be reordered, split, merged, and moved between panes (frontend).
-- **Branch and grouping**: Branch view (Ctrl+B) flattens subdirectories for batch actions, and folders can be grouped by name, type, size or date in list and grid views (frontend, backend).
-- **Background tasks**: Copy, move, delete and duplicate run as background tasks visible in every open window, with conflict handling, retry of failed items, and in-place listing refreshes (frontend, backend).
-- **Clipboard menu**: The two clipboard entries are named Copy Path and Paste from Clipboard, Paste from Clipboard has Ctrl+Shift+V, and right-clicking a folder pastes the cut or copied items into that folder (frontend).
-- **View shortcut**: Ctrl+1 and Ctrl+2 switch the explorer to list and grid view, and the View menu shows both (frontend).
-- **Text files**: `.jsonc` files open in the text editor like the other plain-text formats (frontend).
-- **7-Zip**: When 7-Zip is installed, the file menu can compress into a format 7-Zip can create and extract into the current folder or a folder named after the archive. The name field shows the suggested name without the format extension; several files use the current folder name plus a timestamp. Compress separately writes one archive per selected item with an optional prefix, and opening a supported file with no app (including xlsx) asks where to extract (frontend, backend).
-- **Conflicts**: Uploads with existing names ask to replace, skip or keep both, and failed copy/move/delete reports list exactly which items failed (frontend, backend).
-- **Properties**: The Properties window shows icon, name, type, path, size, contained files, and created/modified dates, counting folder sizes in the background (frontend, backend).
-- **Multi-select properties**: Selecting several items opens one aggregated Properties window with the combined size, file and folder counts, common location and modified/created date range, measuring the selected folders in the background one by one (frontend).
-- **Access config**: `allowedRoots` restricts the file manager to listed folders; `startPath` is removed; `logLevel` replaces `enableLog` (backend).
-- **Storage sidebar**: Linux sidebar shows only real storage with free/total space, and network locations, WSL distributions, mapped drives and locked BitLocker volumes appear with appropriate icons (backend, frontend).
-- **Network paths**: Network paths in the address bar browse correctly, with clear errors for unreachable locations and host-only paths (frontend, backend).
-- **Backend controls**: Self-update, stop and restart backend actions are available only when `allowSelfUpdate` is set (frontend, backend).
-- **Open File picker**: The Open File picker is a modal window (mask, Esc, focus trap), remembers folder and window size, and is selection-only (frontend).
-- **Docs**: The README and the top-level configuration guides are available in Chinese as well as English.
-- **README**: The README is shorter for new users: about 10MB, a Windows double-click install, and every document listed once at the bottom.
-- **Plugins**: Plugin pages are served cross-origin isolated, so a plugin can use WebAssembly threads (SharedArrayBuffer) (frontend, backend).
-- **Uploads**: A file is written straight to its destination, so a large upload no longer needs the same amount of free space a second time in a temporary folder and finishes sooner (frontend, backend).
-- **Upload conflicts**: The "file already exists" question is answered with one request for the whole batch instead of one per file, so the dialog appears immediately even for a large selection (frontend, backend).
-- **Startup**: Server-side settings are read in one request instead of one per key, and a setting is no longer written back when nothing actually changed (frontend).
-- **Fallback**: A browser that cannot run the app, or one with JavaScript turned off, is now given a link to the classic `/ie` interface instead of a dead-end message (frontend).
-- **Classic UI**: The `/ie` HTML interface, laid out and styled like a Windows 95 window with a favourites/drives sidebar, gives old browsers such as IE8 sign-in (a password or a login ticket picked in the same form), folder browsing and download (backend).
-- **Classic UI files**: The same interface can upload files, create a folder, rename and delete; deleting opens its own confirmation page first (backend).
-- **Classic UI opening**: In the `/ie` interface a file name opens the file inline in a new window instead of saving it, and every file row has its own Download link in the actions column (backend).
-- **Classic UI folder download**: In the `/ie` interface the Download action also works on a folder, saving it as `<folder>.zip` (backend).
-- **Classic UI rows**: In the `/ie` list, the row under the pointer is highlighted (backend).
-- **Hidden files**: Hidden files are shown by default in both the app and the classic interface (frontend).
-- **Text editor status bar**: A bar under the text shows the cursor position, the line count, the line ending (Windows (CRLF) / Unix (LF) / Macintosh (CR)) and the file's encoding (frontend).
-- **Auto subtitles**: A video shows the subtitle file sitting next to it — `movie.srt` or a language-tagged `movie.chs.srt` (`.srt`, `.ass`, `.vtt` or `.ssa`) — by itself, in the video player and in the media player, with either playback backend, and the native control bar can turn it off (frontend).
-- **Lyrics files**: A track with no lyrics in its tags loads a same-named `.lrc` or `.vtt` next to it, including a language-tagged name like `song.zh.lrc` (frontend).
+- **设置快捷键**：Ctrl+, 打开设置并再次关闭，全局菜单在“设置”条目旁显示该快捷键（前端）。
+- **界面语言**：前端现在可翻译。首次访问时会从浏览器检测语言并保存在服务器设置中；“外观”中有“语言”选择器。英语是基础语言，简体中文在其基础上构建（未翻译的条目回退到英语），语言文件仅在使用该语言时下载（前端）。
+- **画廊删除**：无尽画廊可以用 Del 或“定位”下方的新按钮删除当前文件。确认后，如果之前是向前浏览则显示下一项，如果向后浏览则显示上一项；删除最后一项后显示空状态（前端）。
+- **上次打开的媒体**：关闭“记住上次打开的媒体”会保留每个文件夹记住的文件，而不是清除它；需要显式放弃，可从资源管理器的清除按钮或“清除本地数据”执行（前端）。
+- **应用窗口**：单应用实例设置已移除；当应用列表将某个应用标记为 `singleInstance` 时，再次打开应用会复用其窗口（前端）。
+- **缩略图**：移动、重命名或复制文件或文件夹会复用其缓存的缩略图，包括文件夹内容；删除时会丢弃这些缩略图，而不是等待它们被淘汰（前端）。
+- **光盘介质**：ISO 9660 和 UDF 挂载，以及 Windows CD-ROM 驱动器，会以带光盘图标的独立卷显示。其上的内容预览保持关闭，缩略图请求会被拒绝，目录列表使用较低的 stat 并发（前端、后端）。
+- **预览**：关闭“禁用预览”会保留缩略图缓存，并且“图片缓存”保留在菜单中，因此仍可单独清除（前端）。
+- **认证**：登录令牌保存在 HttpOnly Cookie 中，因此页面脚本无法再读取它，WebSocket URL 不再携带它，注销会在服务器上清除它（前端、后端）。
+- **IP 选择器**：IP 选择器从主菜单在新页面中打开，因此文件管理器会停留在当前文件夹。它通过经过认证的 API 调用加载地址列表和二维码，因此二维码始终携带新签发的登录票据，而不是编码在 URL 中的票据（前端、后端）。
+- **离开确认**：当上传或页内下载仍在运行时，刷新、关闭或离开到其他页面会询问你是否留下。服务器任务不再触发它：它们会继续在服务器上运行，并在重新加载后回到传输面板中（前端）。
+- **插件**：插件可以放入服务器插件文件夹，显示在主菜单中，在窗口中打开，并可以读写文件和列出目录（前端、后端）。
+- **插件名称**：插件文件夹或 HTML 文件可以使用任意名称。以 `.` 开头的名称以及插件文件夹中的其他文件类型仍会被忽略（后端）。
+- **标签页**：资源管理器有内置标签页，会记住文件夹、选择、过滤器和滚动位置，可以重新排序、拆分、合并并在窗格之间移动（前端）。
+- **分支与分组**：分支视图（Ctrl+B）会为批量操作展开子目录，文件夹可以在列表和网格视图中按名称、类型、大小或日期分组（前端、后端）。
+- **后台任务**：复制、移动、删除和复制副本作为后台任务运行，在每个打开的窗口中可见，支持冲突处理、重试失败项以及原地刷新列表（前端、后端）。
+- **剪贴板菜单**：两个剪贴板条目分别命名为“复制路径”和“从剪贴板粘贴”，从剪贴板粘贴的快捷键为 Ctrl+Shift+V，右键单击文件夹会将剪切或复制的项目粘贴到该文件夹中（前端）。
+- **视图快捷键**：Ctrl+1 和 Ctrl+2 将资源管理器切换到列表和网格视图，“视图”菜单中会显示二者（前端）。
+- **文本文件**：`.jsonc` 文件像其他纯文本格式一样在文本编辑器中打开（前端）。
+- **7-Zip**：安装 7-Zip 后，文件菜单可以压缩为 7-Zip 能创建的格式，并解压到当前文件夹或以压缩包命名的文件夹。名称字段显示不带格式扩展名的建议名称；多个文件使用当前文件夹名称加时间戳。“分别压缩”为每个选中项写入一个压缩包，并可带可选前缀；打开没有应用支持的文件（包括 xlsx）时会询问解压位置（前端、后端）。
+- **冲突**：上传时遇到现有名称会询问替换、跳过或保留两者，失败的复制/移动/删除报告会准确列出哪些项目失败（前端、后端）。
+- **属性**：属性窗口显示图标、名称、类型、路径、大小、包含的文件以及创建/修改日期，并在后台计算文件夹大小（前端、后端）。
+- **多选属性**：选中多个项目时会打开一个聚合属性窗口，显示合计大小、文件和文件夹数量、公共位置以及修改/创建日期范围，并在后台逐个测量选中的文件夹（前端）。
+- **访问配置**：`allowedRoots` 将文件管理器限制在列出的文件夹中；`startPath` 已移除；`logLevel` 替代 `enableLog`（后端）。
+- **存储侧边栏**：Linux 侧边栏仅显示真实存储及可用/总空间，网络位置、WSL 发行版、映射驱动器和锁定的 BitLocker 卷会以合适的图标显示（后端、前端）。
+- **网络路径**：地址栏中的网络路径可以正确浏览，并对不可达位置和仅主机路径给出清晰错误（前端、后端）。
+- **后端控制**：仅当设置了 `allowSelfUpdate` 时才提供自更新、停止和重启后端操作（前端、后端）。
+- **打开文件选择器**：打开文件选择器是模态窗口（遮罩、Esc、焦点陷阱），会记住文件夹和窗口大小，并且仅用于选择（前端）。
+- **文档**：README 和顶层配置指南提供中文和英文版本。
+- **README**：README 对新用户更简短：约 10MB、Windows 双击安装，并且每份文档在底部只列出一次。
+- **插件**：插件页面以跨源隔离方式提供，因此插件可以使用 WebAssembly 线程（SharedArrayBuffer）（前端、后端）。
+- **上传**：文件会直接写入其目标位置，因此大文件上传不再需要临时文件夹中同样多的额外可用空间，并且完成得更快（前端、后端）。
+- **上传冲突**：针对“文件已存在”的问题，整个批次只用一个请求回答，而不是每个文件一个请求，因此即使选择很大，对话框也会立即出现（前端、后端）。
+- **启动**：服务器端设置通过一个请求读取，而不是每个键一个请求；当没有实际变化时不再写回设置（前端）。
+- **回退**：无法运行应用的浏览器或关闭了 JavaScript 的浏览器现在会获得指向经典 `/ie` 界面的链接，而不是死胡同消息（前端）。
+- **经典 UI**：`/ie` HTML 界面采用 Windows 95 窗口式的布局和样式，带有收藏夹/驱动器侧边栏，为 IE8 等旧浏览器提供登录（密码或在同一表单中选择的登录票据）、文件夹浏览和下载（后端）。
+- **经典 UI 文件**：同一界面可以上传文件、创建文件夹、重命名和删除；删除会先打开自己的确认页面（后端）。
+- **经典 UI 打开**：在 `/ie` 界面中，单击文件名会在新窗口中内联打开文件而不是保存它，并且每个文件行的操作列都有自己的“下载”链接（后端）。
+- **经典 UI 文件夹下载**：在 `/ie` 界面中，“下载”操作也适用于文件夹，将其保存为 `<folder>.zip`（后端）。
+- **经典 UI 行**：在 `/ie` 列表中，指针下的行会高亮（后端）。
+- **隐藏文件**：应用和经典界面中默认显示隐藏文件（前端）。
+- **文本编辑器状态栏**：文本下方的栏显示光标位置、行数、行尾格式（Windows（CRLF）/ Unix（LF）/ Macintosh（CR））和文件编码（前端）。
+- **自动字幕**：视频会自行显示与其并排的字幕文件——`movie.srt` 或带语言标记的 `movie.chs.srt`（`.srt`、`.ass`、`.vtt` 或 `.ssa`）——在视频播放器和媒体播放器中均可，支持任一种播放后端，原生控制栏可以将其关闭（前端）。
+- **歌词文件**：标签中没有歌词的曲目会加载旁边的同名 `.lrc` 或 `.vtt`，包括 `song.zh.lrc` 这样的带语言标记名称（前端）。
 
-### Fixes
+### 修复
 
-- **Malformed images**: An image whose header declares an enormous size no longer takes the server down; the size guard cannot overflow and a decoder panic is reported as a failed thumbnail instead of ending the process (backend).
-- **Login tickets**: A ticket link is single-use now — redeeming it a second time within its two minutes no longer issues another session — and ticket links are rate limited per IP (backend).
-- **CSRF**: Only the explicit `FILE_LITE_DEV_MODE=true` enables development mode, so an unrelated `NODE_ENV=development` in the environment no longer turns the CSRF check off for cookie-authenticated writes (backend).
-- **Named pipes**: Copying a folder or downloading it as a zip skips named pipes and other non-regular files instead of hanging the operation forever, and a linked directory is no longer packed into the archive (backend).
-- **WebSocket limit**: The per-IP WebSocket connection limit counts the real client address, so a client-supplied forwarding header can no longer raise it (backend).
-- **Date groups**: The “Earlier this week”, “Earlier this month” and “Earlier this year” groups have their own labels instead of repeating “Last week”, “Last month” and “Last year” (frontend).
-- **File Viewer**: The viewer script is loaded from a pinned version of the CDN package instead of `@latest`, so an upstream publish cannot change the code running in the app (frontend).
-- **Upload speed**: An uploading row shows the real transfer speed instead of a fixed 0 B/s (frontend).
-- **Text encoding**: A text file that is not UTF-8 — a GBK subtitle, a UTF-16 note — no longer opens as mojibake in the text editor, the browser view or a subtitle loaded from the server, and editing it keeps the encoding and the line endings it came with; the server detects the encoding and sends the text as UTF-8, while downloads and media streams keep their original bytes (frontend, backend).
-- **Local subtitles**: A subtitle picked from this device is decoded with its detected encoding, so a local GBK .srt no longer shows as mojibake (frontend).
-- **Context menus**: A menu or submenu whose entries add up to a fraction of a pixel more than its box no longer draws a scrollbar that cannot scroll, which showed up on 175% and 200% display scaling (fixed in vgo-ui 0.4.4).
-- **Compressing**: A compress or extract task shows its percentage instead of a byte count, which read "100 B" once it finished (frontend, backend).
-- **Lyrics**: Music metadata and lyrics load again in Simplified Chinese and Japanese, where a translated HTTP header name made every range request fail (frontend).
-- **Classic interface**: A long file name is clipped with an ellipsis instead of widening the name column and stretching the table (backend).
-- **Text Sync**: A channel's text now survives reopening the app, reconnecting, and the last client leaving or reloading the page — it stays in server memory until the process restarts. Joining a channel you are already in is also a no-op now, instead of leaving and re-entering it (backend).
-- **Shortcuts and dialogs**: While a confirmation dialog or a context menu is open, the page behind it no longer reacts to keyboard shortcuts such as the arrow keys or Delete — the dialog keeps the keyboard (frontend).
-- **Breadcrumb menu**: When the subfolder dropdown is long enough to scroll, it now scrolls instantly to the highlighted current folder instead of leaving it out of view (frontend).
-- **Folder previews**: A folder's thumbnail preview updates when files are added, deleted, renamed or moved inside it, instead of showing the old contents until the page is reloaded (frontend).
-- **Text editor**: Opening a file focuses the editor. Esc, the window close button, a double-click on the title icon, and Exit all ask before closing when the file has unsaved changes (frontend).
-- **App focus**: Closing an app with Esc returns focus to the file item that was focused when the app opened (frontend).
-- **Finished tasks**: Clearing a completed task that was already removed no longer returns 404, and the row leaves the list without a refresh (frontend, backend).
-- **Task progress**: A finished task with no progress tick, such as a quick delete, shows 100% next to Done (frontend).
-- **Multi-select properties**: The aggregated Properties window no longer stays on “Measuring folders… 0 / N” after a folder has already been counted (frontend).
-- **Folder open**: Double-clicking a folder name while that folder is still opening no longer appends the name again and requests a missing path (frontend).
-- **Zip dates**: Downloaded zip archives keep each file’s modification time, so entries no longer appear without a date (backend).
-- **Sandboxed previews**: Streamed HTML and SVG files are sandboxed into a unique origin and sent with `nosniff`, so opening one can no longer run script on the app’s origin (frontend, backend).
-- **Command injection**: On Windows, the “reveal in host explorer” fallback opens the folder through the shell API instead of `cmd`, so a crafted folder name cannot execute a command (backend).
-- **Config permissions**: `config.json` is written owner-only, and an existing file is tightened on startup (backend).
-- **Archive password**: Extracting an encrypted archive without a password reports that a password is required, instead of the 7-Zip copyright line (backend).
-- **Plugin files** cache: Plugin files revalidate on every request, so an edited page or script is picked up the next time the plugin opens, and an unchanged file is not downloaded again (backend).
-- **Locate in folder**: Locating a file from the gallery or playlist opens it in the focused tab and leaves the other tabs on their own paths (frontend).
-- **Root folder**: On Linux, opening the root (`/`) from the sidebar no longer breaks entering its subfolders or their previews (frontend).
-- **View refresh**: All open views refresh after upload, create, rename or save, and saved files update their size and modification time (backend, frontend).
-- **Copy progress**: Copy progress is no longer double-counted, and upload/download rows update their progress, percentage and speed (backend, frontend).
-- **Transfer cancellation**: Cancelling a transfer or task removes or marks its row correctly, and retries replace the old row (frontend).
-- **Partial files**: Cancelled or interrupted copies and uploads no longer leave half-written files, and the server refuses overwrites unless requested (backend).
-- **Batch results**: Batch copy/move reports every item’s result instead of stopping at the first conflict (backend).
-- **Large deletes**: Deleting large folders runs as a cancellable task and refreshes the listing when done (frontend, backend).
-- **Downloads**: Downloads preserve real names, including spaces and `+`, and no longer save as `download.<ext>` (frontend, backend).
-- **Self-copy**: Copying a file into its own folder makes a copy beside it instead of replacing itself (frontend, backend).
-- **Cross-disk moves**: Moving files or folders across disks works on Windows, including deep folders (backend).
-- **Dotted filenames**: Uploading filenames with two dots in a row no longer fails as invalid (backend).
-- **Editors and dialogs**: Text editor saving, video player settings, custom default app warnings, and share-sheet cancellation are fixed (frontend).
-- **Image previews**: Image previews are requested earlier and kept until cells leave view; split-view thumbnails no longer fall back to question-mark icons (frontend).
-- **Grid rendering**: The icon grid renders rows in the document flow to avoid drawing one row out of place (frontend).
-- **Windows console**: On Windows, extracting video covers, opening the browser and checking for updates no longer flash a black console window (backend).
-- **Tabs and navigation**: “Open in new Tab” always opens another tab, and Up/breadcrumb navigation stops at the starting location (frontend).
-- **Properties and stale listings**: The Properties window works on network shares and mapped drives, and folder listings no longer stay stale after operations underneath a drive root (backend).
-- **Top bar**: The tab strip uses the dark surface colour in dark mode (frontend).
-- **Classic UI navigation**: In the `/ie` interface the Up button climbs to the allowed root instead of stopping at the first listed location, and a favourite or drive is highlighted when it is the folder currently open (backend).
-- **Classic UI actions**: In the `/ie` list the row actions (Download / Rename / Delete) are spaced apart instead of running together (backend).
+- **畸形图片**：头部声明了巨大尺寸的图片不再导致服务器崩溃；尺寸保护不会溢出，并且解码器 panic 会报告为缩略图失败，而不是终止进程（后端）。
+- **登录票据**：票据链接现在是一次性的——在两分钟内第二次兑换不再签发另一个会话——并且票据链接按 IP 进行速率限制（后端）。
+- **CSRF**：只有显式的 `FILE_LITE_DEV_MODE=true` 才会启用开发模式，因此环境中无关的 `NODE_ENV=development` 不再为基于 Cookie 认证的写入关闭 CSRF 检查（后端）。
+- **命名管道**：复制文件夹或将其下载为 zip 时会跳过命名管道和其他非普通文件，而不是使操作永远挂起，并且链接目录不再被打包进压缩包（后端）。
+- **WebSocket 限制**：每个 IP 的 WebSocket 连接限制会统计真实客户端地址，因此客户端提供的转发头不能再提高限制（后端）。
+- **日期分组**：“本周早些时候”、“本月早些时候”和“今年早些时候”分组拥有自己的标签，而不是重复“上周”、“上月”和“去年”（前端）。
+- **文件查看器**：查看器脚本从 CDN 包的固定版本加载，而不是 `@latest`，因此上游发布不能改变应用中运行的代码（前端）。
+- **上传速度**：上传中的行显示真实传输速度，而不是固定的 0 B/s（前端）。
+- **文本编码**：非 UTF-8 的文本文件——如 GBK 字幕、UTF-16 便签——在文本编辑器、浏览器视图或从服务器加载的字幕中不再以乱码打开，编辑时会保留其原有编码和行尾；服务器检测编码并以 UTF-8 发送文本，而下载和媒体流保留其原始字节（前端、后端）。
+- **本地字幕**：从本设备选择的字幕会按其检测到的编码解码，因此本地 GBK `.srt` 不再显示为乱码（前端）。
+- **上下文菜单**：当菜单或子菜单的条目加起来比其框多出零点几像素时，不再绘制无法滚动的滚动条，该问题曾出现在 175% 和 200% 显示缩放下（已在 vgo-ui 0.4.4 中修复）。
+- **压缩**：压缩或解压任务显示百分比，而不是字节数，后者在完成时会显示 "100 B"（前端、后端）。
+- **歌词**：音乐元数据和歌词在简体中文和日语中再次加载，此前翻译后的 HTTP 头名称导致每个范围请求失败（前端）。
+- **经典界面**：长文件名会用省略号截断，而不是加宽名称列并拉伸表格（后端）。
+- **文本同步**：频道的文本现在在重新打开应用、重新连接以及最后一个客户端离开或重新加载页面后仍会保留——它会留在服务器内存中直到进程重启。加入你已经在的频道现在也是无操作，而不是离开再重新进入（后端）。
+- **快捷键与对话框**：当确认对话框或上下文菜单打开时，其后面的页面不再响应方向键或 Delete 等键盘快捷键——对话框保持键盘焦点（前端）。
+- **面包屑菜单**：当子文件夹下拉框长到需要滚动时，它会立即滚动到高亮的当前文件夹，而不是将其留在视野外（前端）。
+- **文件夹预览**：当文件夹内添加、删除、重命名或移动文件时，文件夹的缩略图预览会更新，而不是在页面重新加载前显示旧内容（前端）。
+- **文本编辑器**：打开文件时会聚焦编辑器。当文件有未保存更改时，Esc、窗口关闭按钮、双击标题图标和退出都会在关闭前询问（前端）。
+- **应用焦点**：按 Esc 关闭应用会将焦点返回到应用打开时聚焦的文件项（前端）。
+- **已完成任务**：清除一个已被移除的已完成任务不再返回 404，并且该行会从列表中消失而无需刷新（前端、后端）。
+- **任务进度**：已完成但没有进度 tick 的任务（如快速删除）会在“完成”旁显示 100%（前端）。
+- **多选属性**：在文件夹已被计数后，聚合属性窗口不再停留在“正在测量文件夹… 0 / N”（前端）。
+- **打开文件夹**：当文件夹仍在打开时双击其名称，不再再次追加名称并请求不存在的路径（前端）。
+- **Zip 日期**：下载的 zip 压缩包会保留每个文件的修改时间，因此条目不再显示为没有日期（后端）。
+- **沙箱化预览**：流式传输的 HTML 和 SVG 文件会被沙箱到唯一来源并附带 `nosniff` 发送，因此打开它们不再能在应用来源上运行脚本（前端、后端）。
+- **命令注入**：在 Windows 上，“在主机资源管理器中显示”的回退逻辑通过 shell API 打开文件夹，而不是 `cmd`，因此精心构造的文件夹名称不能执行命令（后端）。
+- **配置权限**：`config.json` 仅以所有者权限写入，现有文件会在启动时收紧权限（后端）。
+- **压缩包密码**：解压不带密码的加密压缩包时会报告需要密码，而不是 7-Zip 版权行（后端）。
+- **插件文件缓存**：插件文件会在每次请求时重新验证，因此编辑过的页面或脚本会在下次打开插件时生效，并且未更改的文件不会再次下载（后端）。
+- **在文件夹中定位**：从画廊或播放列表定位文件会将其打开在聚焦的标签页中，并让其他标签页保持各自路径（前端）。
+- **根文件夹**：在 Linux 上，从侧边栏打开根目录（`/`）不再破坏进入其子文件夹或其预览（前端）。
+- **视图刷新**：所有打开的视图在上传、创建、重命名或保存后都会刷新，已保存文件会更新其大小和修改时间（后端、前端）。
+- **复制进度**：复制进度不再重复计算，上传/下载行会更新其进度、百分比和速度（后端、前端）。
+- **传输取消**：取消传输或任务会正确移除或标记其行，重试会替换旧行（前端）。
+- **不完整文件**：取消或中断的复制和上传不再留下半写入文件，并且除非请求，否则服务器拒绝覆盖（后端）。
+- **批量结果**：批量复制/移动会报告每个项目的结果，而不是在第一个冲突处停止（后端）。
+- **大量删除**：删除大文件夹作为可取消任务运行，并在完成后刷新列表（前端、后端）。
+- **下载**：下载会保留真实名称，包括空格和 `+`，不再保存为 `download.<ext>`（前端、后端）。
+- **自复制**：将文件复制到其自身文件夹时会在旁边创建副本，而不是替换自身（前端、后端）。
+- **跨磁盘移动**：在 Windows 上跨磁盘移动文件或文件夹可以工作，包括深层文件夹（后端）。
+- **带点文件名**：上传包含两个连续点的文件名不再因无效而失败（后端）。
+- **编辑器与对话框**：文本编辑器保存、视频播放器设置、自定义默认应用警告以及分享面板取消已修复（前端）。
+- **图片预览**：图片预览会更早请求并保留到单元格离开视野；分屏视图缩略图不再回退为问号图标（前端）。
+- **网格渲染**：图标网格在文档流中渲染行，以避免绘制错位的一行（前端）。
+- **Windows 控制台**：在 Windows 上，提取视频封面、打开浏览器和检查更新不再闪现黑色控制台窗口（后端）。
+- **标签页与导航**：“在新标签页中打开”总是打开另一个标签页，向上/面包屑导航会在起始位置停止（前端）。
+- **属性与过期列表**：属性窗口可在网络共享和映射驱动器上工作，驱动器根目录下的操作后文件夹列表不再保持过期（后端）。
+- **顶栏**：标签栏在深色模式下使用深色表面颜色（前端）。
+- **经典界面导航**：在 `/ie` 界面中，向上按钮会爬到允许的根目录，而不是在第一个列出的位置停止；当收藏夹或驱动器是当前打开的文件夹时会被高亮（后端）。
+- **经典界面操作**：在 `/ie` 列表中，行操作（下载 / 重命名 / 删除）之间有间隔，而不是连在一起（后端）。
 
-### Engineering
+### 工程
 
-- **Docs screenshots**: `docs:screenshots` captures the transfers shot again — the generator matched the upload button by an old title that no longer ends in three dots, so that shot timed out and the README kept a stale image (frontend).
-- **CI**: A `CI` workflow runs `go vet` and the Go tests, plus lint, type check and the unit tests on the frontend, so a failing suite is visible on a pull request instead of only in a release build (frontend, backend).
-- **Unit tests**: `bun test` installs the auto-imported `$t` through a preload, so a module that uses UI copy can be unit tested instead of failing with `$t is not defined` (frontend).
-- **UPX**: Release builds compress Linux and Windows amd64 binaries with UPX before packing the zip, so those downloads are smaller. macOS and Windows ARM64 builds stay unpacked (backend).
-- **FS facade**: File reads and writes now go through one shared facade (`utils/fs`), so apps no longer import the file manager's internals or call the file API directly (frontend).
-- **Facade enforcement**: Only that facade may call the file API directly: an eslint rule rejects `fsWebApi` anywhere else, because a missed call site only shows up as an empty preview (frontend).
-- **Shared path rules**: The canonical path rules moved out of the file manager into the shared layer, because both the explorer and the storage facade need them (frontend).
-- **E2E project**: A Playwright end-to-end sub-project (`e2e/`) drives the built app in a real browser and runs the conflict, progress, cancel and retry flows; its method and cases live in `e2e/README.md`.
-- **Docs screenshots**: The README's feature screenshots are generated from a demonstration library by `cd e2e && bun run docs:screenshots`, so they follow the UI instead of being retaken by hand; the sample media is downloaded once into a gitignored cache.
-- **E2E polling**: Waiting for an asynchronous result in the E2E suite no longer fails spuriously: `expect.poll` gives up as soon as its callback throws, so those checks read through a helper that returns null instead.
-- **Windows E2E runner**: The E2E runner works on Windows again: it used to spawn Playwright's `.bin` shim, which Windows refuses to execute when it is a `.cmd` (and Bun installs an `.exe`), so the suite died with `spawn EINVAL` before running a single test; it now runs Playwright's `cli.js` through `node` on every platform (engineering).
-- **Node version check**: The frontend build stops immediately with a message naming the required Node range when the running Node is too old, instead of failing deep inside rolldown with `ERR_INVALID_ARG_VALUE` (frontend).
-- **API contract**: The HTTP API is REST-shaped (`/api/session`, `/api/fs/*`, `/api/tasks`, `/api/settings`), every failure carries a stable error `code`, and the WebSocket only pushes (plus the text-sync channel); the contract lives in `docs/design/api.md`, and the two halves always ship together (frontend, backend).
-- **Dev server**: The Vite dev server proxies `/ie` and `/ip` to the backend, so the server-rendered classic interface can be opened while developing instead of being answered with the SPA shell (frontend).
+- **文档截图**：`docs:screenshots` 再次捕获传输截图——生成器按旧的标题匹配上传按钮，而该标题不再以三个点结尾，因此该截图超时，README 保留了过时图片（前端）。
+- **CI**：`CI` 工作流运行 `go vet` 和 Go 测试，以及前端的 lint、类型检查和单元测试，因此失败的测试套件会在拉取请求中可见，而不仅仅是在发布构建中（前端、后端）。
+- **单元测试**：`bun test` 通过预加载安装自动导入的 `$t`，因此使用 UI 文案的模块可以进行单元测试，而不是因 `$t is not defined` 失败（前端）。
+- **UPX**：发布构建在打包 zip 之前使用 UPX 压缩 Linux 和 Windows amd64 二进制文件，因此这些下载更小。macOS 和 Windows ARM64 构建保持未压缩（后端）。
+- **FS 门面**：文件读写现在通过一个共享门面（`utils/fs`）进行，因此应用不再导入文件管理器的内部实现或直接调用文件 API（前端）。
+- **门面约束**：只有该门面可以直接调用文件 API：eslint 规则会在其他任何位置拒绝 `fsWebApi`，因为遗漏的调用点只会表现为空白预览（前端）。
+- **共享路径规则**：规范路径规则从文件管理器移出到共享层，因为资源管理器和存储门面都需要它们（前端）。
+- **E2E 项目**：Playwright 端到端子项目（`e2e/`）在真实浏览器中驱动构建后的应用，并运行冲突、进度、取消和重试流程；其方法和用例位于 `e2e/README.md`。
+- **文档截图**：README 的功能截图由演示库通过 `cd e2e && bun run docs:screenshots` 生成，因此它们会跟随 UI，而不是手动重拍；示例媒体只需下载一次到被 git 忽略的缓存中。
+- **E2E 轮询**：在 E2E 套件中等待异步结果不再会偶发失败：`expect.poll` 在其回调抛出时会立即放弃，因此这些检查会通过返回 null 的辅助函数读取。
+- **Windows E2E 运行器**：E2E 运行器再次可在 Windows 上工作：它过去会启动 Playwright 的 `.bin` shim，而 Windows 在它是 `.cmd` 时拒绝执行（并且 Bun 安装的是 `.exe`），因此套件在运行任何测试之前就因 `spawn EINVAL` 失败；现在它在所有平台上通过 `node` 运行 Playwright 的 `cli.js`（工程）。
+- **Node 版本检查**：当运行的 Node 太旧时，前端构建会立即停止并给出指明所需 Node 范围的消息，而不是在 rolldown 深处因 `ERR_INVALID_ARG_VALUE` 失败（前端）。
+- **API 契约**：HTTP API 采用 REST 风格（`/api/session`、`/api/fs/*`、`/api/tasks`、`/api/settings`），每个失败都带有稳定的错误 `code`，WebSocket 只推送（以及文本同步通道）；契约位于 `docs/design/api.md`，前后端两部分始终一起发布（前端、后端）。
+- **开发服务器**：Vite 开发服务器将 `/ie` 和 `/ip` 代理到后端，因此开发时可以打开服务器渲染的经典界面，而不是收到 SPA 外壳（前端）。
 
 ## 1.4.5
 
 ### UI
 
-- A "Disable preview" switch turns off every content preview in the file list; turning it on also clears the image cache, since none of it would be used again (frontend).
-- The "Preview size" setting was removed: images always show a preview now, up to 20 MB for the formats the backend cannot generate thumbnails for (frontend).
-- Formats the backend cannot decode (SVG, ICO, AVIF, HEIC) keep previewing through the browser, and large AVIF/HEIC files are still downscaled locally (frontend).
-- Previews of audio and video files carry a small file-type icon in the bottom-right corner, since the cover alone does not say what the file is (frontend).
-- Animated GIF previews now show a still first frame (frontend, backend).
-- The transfer window title now shows both the file count and the transferred/total size, plus the current total transfer speed, and progress updates are throttled to the display refresh rate so large queues stay smooth (frontend).
-- The transfer window footer shows a Retry All button while any transfer has failed (frontend).
+- “禁用预览”开关会关闭文件列表中的所有内容预览；开启它也会清除图片缓存，因为这些缓存不会再次被使用（前端）。
+- 已移除“预览大小”设置：图片现在始终显示预览，对于后端无法生成缩略图的格式，最大 20 MB（前端）。
+- 后端无法解码的格式（SVG、ICO、AVIF、HEIC）仍通过浏览器预览，较大的 AVIF/HEIC 文件仍会在本地缩小（前端）。
+- 音频和视频文件的预览在右下角带有一个小的文件类型图标，因为仅凭封面无法说明文件是什么（前端）。
+- 动画 GIF 预览现在先显示静止的第一帧（前端、后端）。
+- 传输窗口标题现在同时显示文件数量和已传输/总大小，以及当前总传输速度，进度更新会节流到显示刷新率，因此大队列保持流畅（前端）。
+- 当有任何传输失败时，传输窗口页脚会显示“全部重试”按钮（前端）。
 
-### Features
+### 功能
 
-- Image previews are now generated by the backend and cached in the browser, so grids and folder previews no longer download and decode full-size originals (frontend, backend).
-- Music files show their embedded cover art, read from the file's own tags with range requests instead of downloading the whole track (frontend).
-- Video files show a preview frame when ffmpeg is available; `ffmpegPath` in `config.json` points at the binary (empty means look on `PATH`), and without one video covers are simply absent instead of an error (frontend, backend).
-- `--create-config --with-tls` puts detected local IPs in the certificate SAN (or, when `--tls-host` names hosts explicitly, exactly those hosts) and prints the certificate details, including its SAN, validity and SHA-256 fingerprint (backend).
-- `--create-config --with-tls` generates the self-signed certificate with the Go standard library, so OpenSSL no longer needs to be installed (backend).
-- `allowedCIDRs` in `config.json` restricts access to the listed IP ranges; the generated default is `null` (allow all) and an empty list denies all (backend).
+- 图片预览现在由后端生成并缓存在浏览器中，因此网格和文件夹预览不再下载并解码全尺寸原图（前端、后端）。
+- 音乐文件显示其内嵌封面图，通过范围请求从文件自身标签中读取，而不是下载整首曲目（前端）。
+- 当 ffmpeg 可用时，视频文件会显示预览帧；`config.json` 中的 `ffmpegPath` 指向二进制文件（空值表示在 `PATH` 中查找），没有它时视频封面只会缺失而不会报错（前端、后端）。
+- `--create-config --with-tls` 将检测到的本地 IP 放入证书 SAN（或者，当 `--tls-host` 显式指定主机时，仅放入这些主机），并打印证书详情，包括其 SAN、有效期和 SHA-256 指纹（后端）。
+- `--create-config --with-tls` 使用 Go 标准库生成自签名证书，因此不再需要安装 OpenSSL（后端）。
+- `config.json` 中的 `allowedCIDRs` 将访问限制在列出的 IP 范围；生成的默认值为 `null`（允许全部），空列表则拒绝全部（后端）。
 
-### Fixes
+### 修复
 
-- Previews no longer stop working entirely when another tab still holds an older version of the thumbnail cache open during an upgrade (frontend).
-- Video covers give up quickly when the server is busy instead of holding a preview slot for thirty seconds (frontend, backend).
-- The image cache no longer silently disables itself after upgrading from an earlier version, which had left the "Image cache" menu entry permanently empty (frontend).
-- A thumbnail that only failed because the server was momentarily busy is retried the next time it is looked at, instead of showing a file icon until the view is reopened (frontend).
-- Uploading or downloading many files no longer returns 429: the blanket per-request limit on the whole API was removed, and brute-force protection now rate-limits and bans only the login endpoint (backend).
-- Switching files in the text editor no longer risks showing the previous file's content: the earlier load is cancelled as soon as another file is opened (frontend).
-- The transfer window no longer re-renders once per finished file, which had made its buttons unclickable while moving many small files (frontend).
-- Downloading a folder shows real byte progress and a total speed again: queued download tasks carry the size from the directory listing, and a file that finishes between frames still contributes its final bytes (frontend).
+- 升级期间，当另一个标签页仍保持打开较旧版本的缩略图缓存时，预览不再完全停止工作（前端）。
+- 当服务器繁忙时，视频封面会快速放弃，而不是占据预览槽位三十秒（前端、后端）。
+- 从早期版本升级后，图片缓存不再悄悄禁用自身，此前这会让“图片缓存”菜单项永久为空（前端）。
+- 仅因服务器暂时繁忙而失败的缩略图会在下次查看时重试，而不是一直显示文件图标直到重新打开视图（前端）。
+- 上传或下载大量文件不再返回 429：对整个 API 的一刀切每请求限制已移除，暴力破解防护现在仅对登录端点进行速率限制和封禁（后端）。
+- 在文本编辑器中切换文件不再有显示前一个文件内容的风险：一旦打开另一个文件，之前的加载就会被取消（前端）。
+- 传输窗口不再每完成一个文件就重新渲染一次，此前这会导致移动许多小文件时按钮无法点击（前端）。
+- 下载文件夹再次显示真实字节进度和总速度：排队的下载任务携带目录列表中的大小，并且在帧之间完成的文件仍会贡献其最终字节（前端）。
 
-### Engineering
+### 工程
 
-- The Node.js backend and its npm distribution were removed: File Lite now ships only the Go binary, and one build command packages the frontend and the current platform (all platforms for releases).
-- Building now fails early when `frontend/src/enum/version.ts` and `backend-go/config/config.go` disagree on the version.
+- Node.js 后端及其 npm 分发已移除：File Lite 现在仅提供 Go 二进制文件，一条构建命令即可打包前端和当前平台（发布版本则打包所有平台）。
+- 当 `frontend/src/enum/version.ts` 和 `backend-go/config/config.go` 的版本不一致时，构建现在会尽早失败。
 
 ## 1.4.4
 
-### Features
+### 功能
 
-- EndlessGallery also switches images with the left/right arrow keys, and keyboard switching no longer plays the slide animation (frontend).
-- EndlessGallery has a bottom thumbnail strip that fades in on hover: scroll it horizontally with the native scrollbar, click a thumbnail to jump instantly, and the semi-transparent theme-color background shows how far the current image is in the folder (frontend).
-- EndlessGallery collects the current image with the `c` key (frontend).
-- On touch screens EndlessGallery keeps up with fast repeated swipes instead of ignoring a swipe that arrives while the previous image is still sliding (frontend).
-- EndlessGallery plays video and audio with its own minimal controls: tap to play or pause, a translucent play icon while paused, muted autoplay that loops, a mute toggle at the bottom left, and a thin seek bar you can drag (frontend).
-- EndlessGallery unloads the video or audio element and its source as soon as the item leaves the screen, and resumes from where it was when you come back (frontend).
-- Grid and list thumbnails now load only once they scroll near the viewport instead of all at once when a folder opens (frontend).
-- Grid-view file previews and folder preview thumbnails now come from a local IndexedDB cache of ≤256px thumbnails (1 GB LRU), so revisiting a photo folder downloads each original image only once (frontend).
-- Preview Size now only limits downloading originals: an image that is already cached still shows its thumbnail even when it exceeds the limit, and it disappears again only when Preview is disabled (frontend).
-- Full-size image streams now revalidate with the browser using the file's size/mtime (ETag / Last-Modified), returning 304 instead of re-downloading unchanged files (Node.js / Go).
+- EndlessGallery 也支持用左右方向键切换图片，键盘切换不再播放滑动动画（前端）。
+- EndlessGallery 有一个底部缩略图条，在悬停时淡入：使用原生滚动条水平滚动它，单击缩略图立即跳转，半透明主题色背景显示当前图片在文件夹中的位置（前端）。
+- EndlessGallery 使用 `c` 键收藏当前图片（前端）。
+- 在触摸屏上，EndlessGallery 能跟上快速重复的轻扫，而不是忽略在上一张图片仍在滑动时到达的轻扫（前端）。
+- EndlessGallery 使用自己的极简控件播放视频和音频：点击播放或暂停，暂停时显示半透明播放图标，静音自动播放并循环，左下角有静音开关，以及一个可拖动的细进度条（前端）。
+- 当条目离开屏幕时，EndlessGallery 会立即卸载视频或音频元素及其源，并在回来时从原处继续（前端）。
+- 网格和列表缩略图现在只在滚动到视口附近时加载，而不是在打开文件夹时全部加载（前端）。
+- 网格视图文件预览和文件夹预览缩略图现在来自本地 IndexedDB 缓存，缓存 ≤256px 缩略图（1 GB LRU），因此重新访问照片文件夹时每张原始图片只需下载一次（前端）。
+- “预览大小”现在仅限制下载原图：已缓存的图片即使超过限制仍会显示其缩略图，只有在禁用预览时才会再次消失（前端）。
+- 全尺寸图片流现在使用文件大小/mtime（ETag / Last-Modified）与浏览器重新验证，对未更改的文件返回 304 而不是重新下载（Node.js / Go）。
 
-### Engineering
+### 工程
 
-- Frontend icons are now on-demand inline SVGs from the MDI set instead of the full `@mdi/font` webfont (no font file is loaded anymore).
-- Frontend bundles shrink by about a third: Element Plus styles are imported per component instead of the full stylesheet, and the `moment` dependency is replaced with the much smaller `dayjs` (frontend).
-- The Go single-file binary is roughly 1 MB smaller per platform: the embedded frontend is stored gzip-compressed, static assets are served with gzip, and cross builds are static with trimmed paths (Go).
+- 前端图标现在使用来自 MDI 集的按需内联 SVG，而不是完整的 `@mdi/font` 网页字体（不再加载字体文件）。
+- 前端包体积缩小约三分之一：Element Plus 样式按组件导入而不是完整样式表，`moment` 依赖替换为小得多的 `dayjs`（前端）。
+- Go 单文件二进制文件在每个平台上约缩小 1 MB：嵌入的前端以 gzip 压缩存储，静态资源使用 gzip 提供，交叉构建为静态并裁剪路径（Go）。
 
-### Fixes
+### 修复
 
-- Folder preview thumbnails no longer stretch the folder icon vertically when a contained image is taller than wide (frontend).
-- Deleting or moving a file that is in use now reports the real failure reason instead of silently succeeding (Go; Node.js already surfaced delete errors).
-- Failed deletes and fully-failed/cancelled uploads no longer refresh the file list (frontend).
-- Multi-file zip downloads now fail with a clear error when a file can't be read, instead of silently dropping it from the archive (Go).
-- Rename / create-directory failures now return the actual error message instead of a generic failure or an HTML error page (Node.js / Go).
-- Cut & paste on the same drive is now a real instant move that keeps file metadata and hard links, instead of copy-then-delete (Node.js / Go).
-- Copying or moving folders containing symbolic links keeps the links instead of recursively copying their targets (Go; Node.js already did).
-- EndlessGallery no longer stars the current image on a double tap, so accidental double taps don't change the collection (frontend).
-- Dragging on a video in EndlessGallery now swipes to the next item instead of being ignored (frontend).
-- The EndlessGallery thumbnail strip no longer freezes on folders with thousands of images, because it only renders the part that is on screen (frontend).
+- 当包含的图片高度大于宽度时，文件夹预览缩略图不再垂直拉伸文件夹图标（前端）。
+- 删除或移动正在使用的文件时，现在会报告真实失败原因，而不是静默成功（Go；Node.js 已会暴露删除错误）。
+- 失败的删除和完全失败/取消的上传不再刷新文件列表（前端）。
+- 当文件无法读取时，多文件 zip 下载现在会以清晰错误失败，而不是静默将其从压缩包中丢弃（Go）。
+- 重命名/创建目录失败现在返回实际错误消息，而不是通用失败或 HTML 错误页面（Node.js / Go）。
+- 同一驱动器上的剪切粘贴现在是真正的即时移动，保留文件元数据和硬链接，而不是先复制再删除（Node.js / Go）。
+- 复制或移动包含符号链接的文件夹会保留链接，而不是递归复制其目标（Go；Node.js 已如此）。
+- EndlessGallery 在双击时不再收藏当前图片，因此意外的双击不会更改收藏（前端）。
+- 在 EndlessGallery 中拖动视频现在会轻扫到下一项，而不是被忽略（前端）。
+- EndlessGallery 缩略图条在包含数千张图片的文件夹上不再冻结，因为它只渲染屏幕上的部分（前端）。
 
 ## 1.4.3
 
-- Refine UI details, enhance experience
-- Optimize code structure
-- Refactor the keyboard shortcut functionality and centrally manage keyboard shortcuts
-- Add [File Viewer](https://github.com/flyfish-dev/file-viewer) app
-- Supports the Clear Local Data feature
-
+- 优化 UI 细节，提升体验
+- 优化代码结构
+- 重构键盘快捷键功能并集中管理键盘快捷键
+- 添加 [文件查看器](https://github.com/flyfish-dev/file-viewer) 应用
+- 支持“清除本地数据”功能
 
 ## 1.4.2
 
 ### UI
 
-- The whole UI converges on the `@canwdev/vgo-ui` 0.4.0 style contract: only one button type, three panel variants and one list row remain. Toolbars, sidebars, status bars, empty states, progress bars and overlay buttons no longer each define their own styles. Spacing, font sizes, icons, control heights, z-index and animation durations all go through tokens.
-- The immersive gallery, Steam cards, lyric page and player atmosphere backgrounds keep their look and are excluded from the convergence.
-- "Open current filter results in gallery" moved from the file manager toolbar to the settings panel.
+- 整个 UI 统一到 `@canwdev/vgo-ui` 0.4.0 风格契约：只保留一种按钮类型、三种面板变体和一种列表行。工具栏、侧边栏、状态栏、空状态、进度条和覆盖按钮不再各自定义样式。间距、字体大小、图标、控件高度、z-index 和动画时长均通过令牌设置。
+- 沉浸式画廊、Steam 卡片、歌词页面和播放器氛围背景保持其外观，不受统一化影响。
+- “在画廊中打开当前过滤结果”从文件管理器工具栏移至设置面板。
 
-### Engineering
+### 工程
 
-- `frontend/scripts/check-styles.mjs`: style-contract guardrail, run with `bun run lint`. Bans literal colors / border-radius, custom shadows, `backdrop-filter`, gradients, `var(--el-*)`, and non-scoped `<style>`; when truly necessary, write `// vgo-allow: reason` above the line.
-- Cleared the existing lint errors; `bun run lint` is fully green for the first time.
+- `frontend/scripts/check-styles.mjs`：风格契约护栏，通过 `bun run lint` 运行。禁止字面颜色/圆角、自定义阴影、`backdrop-filter`、渐变、`var(--el-*)` 和非作用域 `<style>`；确实必要时，在该行上方写 `// vgo-allow: reason`。
+- 清理了现有 lint 错误；`bun run lint` 首次全部通过。
 
 ## 1.4.1
 
-- Source folder auto-refreshes after cut & paste; cut items appear semi-transparent.
-- Newly created files / folders are auto-selected.
-- Added e-ink mode; config persistence refactored.
-- Service title is now configurable to tell multiple instances apart.
+- 剪切粘贴后源文件夹会自动刷新；剪切的项目显示为半透明。
+- 新建的文件/文件夹会自动选中。
+- 添加电子墨水模式；重构配置持久化。
+- 服务标题现在可配置，以区分多个实例。
 
 ## 1.4.0
 
-- CLI mode and zero-config startup, with automatic self-signed certificate generation.
-- Fixed token invalidation caused by network errors.
-
+- CLI 模式和零配置启动，并自动生成自签名证书。
+- 修复了网络错误导致的令牌失效问题。

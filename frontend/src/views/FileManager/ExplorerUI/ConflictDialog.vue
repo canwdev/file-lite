@@ -41,7 +41,7 @@ function formatTime(ms?: number) {
   <el-dialog
     v-model="visible"
     class="conflict-dialog"
-    width="480px"
+    width="min(480px, calc(100vw - 32px))"
     append-to-body
     :close-on-click-modal="false"
     :show-close="false"

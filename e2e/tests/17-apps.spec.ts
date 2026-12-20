@@ -48,6 +48,10 @@ async function closeWindow(win: Locator) {
 
 test.describe('built-in apps', () => {
   test.beforeEach(async ({ page }) => {
+    // 文本输入/保存断言使用纯 textarea 回退路径；Monaco 默认开启另有设置项覆盖。
+    await page.addInitScript(() => {
+      localStorage.setItem('file_lite_local_settings_store', JSON.stringify({ useMonacoEditor: false }))
+    })
     await login(page)
     await openFolder(page, 'apps')
   })

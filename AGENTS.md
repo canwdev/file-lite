@@ -1,90 +1,79 @@
----
-description: 
-alwaysApply: true
----
-
 # File Lite
 
-## Overview
+## 概述
 
-A lightweight web file manager with a Go backend implementation. `README.md` is the project's main document.
+一个轻量级的 Web 文件管理器，后端使用 Go 实现。`README.md` 是项目的主要文档。
 
-## Language
+## 前端架构
 
-Write new documents and code comments in English.
+- 技术栈：Vite + Vue 3 + TypeScript
+- 包管理器：bun
+- 开发/构建步骤：见 `frontend/README.md`
+- 核心交互：基于 WebUI 的文件管理器：`frontend/src/views/FileManager`
+- 用应用打开特定文件类型：`frontend/src/views/Apps`
 
-Translate into Chinese only after every other part of the task is done, so the English text is stable first. The scope is the root `README.md` and the first-level files in `docs/` (`docs/*.md`). Do not translate nested directories such as `docs/design/`. Chinese translations live in `docs/zh-CN/`, including the Chinese copy of the root README (`docs/zh-CN/README.md`). English stays at the original path.
+  `views/Apps` 的目录结构——保持三部分：
 
-## Frontend architecture
+  - 根目录只放壳：目录与生命周期模块（`apps.ts`、`registry.ts`、`apps-store.ts`、`app-launch.ts`、`use-file-lite-menu.ts`）和窗口组件（`AppsEntry`、`AppSdkProvider`、`AppEscToClose`）。不要在这里放任何应用本体。
+  - 每个应用一个 PascalCase 文件夹，即使只有一个组件也是如此（`TextEditor/TextEditor.vue`），这样私有模块在拥有它的应用旁边就有明确的归属。
+  - 多个应用共享的代码放到 `media/`（播放器栈：组件、字幕、截图、同名文件查找）或 `plugins/`（插件宿主与图标）。共享模块绝不松散地放在根目录。
+- API 定义：`frontend/src/api`
+- 纯 SCSS UI 框架：`@canwdev/vgo-ui`——尽量使用原生 HTML；`element-plus` 仅在少数地方使用
+- 图标：使用 `unplugin-icons` 与 `@iconify-json/mdi` 图标集。名称是字面量时优先直接导入组件（`<i-mdi-folder />`）——它会被编译进来，无需其他步骤。`MdiIcon`（以及上下文菜单的 `icon:` 字段）接收一个*名称*，运行时通过 `frontend/src/utils/icons.ts` 中的 `mdiIconRegistry` 解析；未注册的名称会静默回退为问号文件图标，而不是让构建失败。**传给 `MdiIcon` 或菜单 `icon:` 的每个新名称都必须注册**：导入 `~icons/mdi/<name>` 并把条目加入该注册表。
+- 用 `@vueuse/core` 做持久化和常用 hook，如 `useStorage`、`useDebounceFn` 等。
+- UI 文案统一走 `$t`：消息位于 `frontend/src/i18n/locales/<locale>/index.json` 中单层的 `file_lite_i18n` 命名空间下。en-US 是基础语言，其他语言未翻译的键都会回退到它；语言文件按需加载（`loadLocaleMessages`），所以新增语言就是一个 JSON 文件加 `localeOptions` 中的一项。模板使用注入的 `$t`；脚本通过 unplugin-auto-import 从 `@/i18n` 获得同一个函数。界面语言保存在 `file_lite_settings_store` 中。新增非技术文案时直接编辑该文件，并且**只要已有条目表达相同含义就复用现有条目**，不要加第二个键。**默认只维护 en-US 和 zh-CN**：新增或修改文案时保持两者同步，其他已支持语言（zh-TW、ja-JP、ru-RU）保持不动，除非用户明确要求翻译；未翻译的键会回退到英文。技术字符串保持字面量：抛出的错误、`hooks/` 和 `api/` 中的消息、`useShortcut` 的 `description`、键名以及纯格式字符串。结尾省略号在调用处拼接（`ELLIPSIS`），不要写进语言目录。
+- 项目版本定义在 `frontend/src/enum/version.ts`；`config.go` 中的 `const Version` 必须同步更新。
 
-- Stack: Vite + Vue 3 + TypeScript
-- Package manager: bun
-- Development/build steps: see `frontend/README.md`
-- Core interaction: WebUI-based file manager: `frontend/src/views/FileManager`
-- Opening specific file types with apps: `frontend/src/views/Apps`
+### 样式约定
 
-  Folder layout of `views/Apps` — keep it in three parts:
+组件只写布局（flex / grid / 定位 / 尺寸）；视觉表现始终来自 vgo-ui 原语和 token。**创建任何新的按钮 / 面板 / 列表类之前，先查看 vgo-ui 文档的“Style Overview”页面**（`vgo-ui/docs/src/views/docs/styles.md`）——它是唯一的词汇表。
 
-  - The root holds the shell only: the catalog and lifecycle modules (`apps.ts`, `registry.ts`, `apps-store.ts`, `app-launch.ts`, `use-file-lite-menu.ts`) and the window components (`AppsEntry`, `AppSdkProvider`, `AppEscToClose`). No app body goes there.
-  - One PascalCase folder per app, even when it is a single component (`TextEditor/TextEditor.vue`), so a private module has an obvious home next to the app that owns it.
-  - Code shared by more than one app goes to `media/` for the player stack (components, subtitle, screenshot, sibling-file lookup) or `plugins/` for the plugin host and icon. A shared module never sits loose at the root.
-- API definitions: `frontend/src/api`
-- Pure SCSS UI framework: `@canwdev/vgo-ui` — use native HTML where possible; `element-plus` is used in a few places
-- Icons: `unplugin-icons` with the `@iconify-json/mdi` set. Prefer the directly imported component (`<i-mdi-folder />`) whenever the name is a literal — it is compiled in and needs nothing else. `MdiIcon` (and a context menu's `icon:` field) takes a *name* that is resolved at runtime through `mdiIconRegistry` in `frontend/src/utils/icons.ts`, and an unregistered name silently falls back to a question-mark file icon instead of failing the build. **Every new name handed to `MdiIcon` or to a menu `icon:` must be registered**: import `~icons/mdi/<name>` and add the entry to that registry.
-- `@vueuse/core` for persistence and common hooks such as `useStorage`, `useDebounceFn`, etc.
-- UI copy goes through `$t`: messages live under the single-level `file_lite_i18n` namespace in `frontend/src/i18n/locales/<locale>/index.json`. en-US is the base language and every other locale falls back to it for keys it has not translated yet; locale files are loaded on demand (`loadLocaleMessages`), so a new locale is one JSON file plus an entry in `localeOptions`. Templates use the injected `$t`; scripts get the same function from `@/i18n` through unplugin-auto-import. The interface language is stored in `file_lite_settings_store`. Add new non-technical copy by editing that file directly, and **reuse an existing entry whenever it already says the same thing** instead of adding a second key. **Only en-US and zh-CN are maintained by default**: when adding or changing copy, keep those two in sync and leave every other supported locale (zh-TW, ja-JP, ru-RU) untouched unless the user explicitly asks for it to be translated; untranslated keys fall back to English. Technical strings stay as literals: thrown errors, messages in `hooks/` and `api/`, `useShortcut`'s `description`, key names, and pure format strings. Trailing ellipses are concatenated at the call site (`ELLIPSIS`) instead of living in the catalog
-- The project-wide version is defined in `frontend/src/enum/version.ts`; the `const Version` in `config.go` must be updated to keep in sync
+- 按钮：`.vgo-button` + `--primary` / `--danger` / `--text` / `--overlay` / `--overlay-light`，与 `--icon` / `--round` / `--sm` / `--lg` 正交组合；选中状态用 `.is-active`。
+- 面板：`.vgo-panel`（卡片）、`--flat`（工具栏 / 头部 / 底部）、`--overlay` 和 `--overlay-light`（浮在图片/视频之上；按底层媒体的明暗选择——两者都不随主题翻转）。没有第五种变体。
+- 列表行：`.vgo-list-item` + `.is-active` / `.is-disabled`。另有 `.vgo-empty`、`.vgo-badge`、`.vgo-progress`。
+- 间距 / 字号 / 图标 / 控件高度 / z-index / 时长一律使用 `--vgo-space-*`、`--vgo-font-*`、`--vgo-icon-*`、`--vgo-control-*`、`--vgo-z-*`、`--vgo-duration-*`。
 
-### Style contract
+禁止：字面量颜色、字面量 `border-radius`、自定义 `box-shadow`、`backdrop-filter`、渐变背景、`var(--el-*)`、`var(--vgo-x, #hex)` 兜底、非 scoped 的 `<style>`。
 
-Components only write layout (flex / grid / positioning / sizing); visual expression always comes from vgo-ui primitives and tokens. **Before creating any new button / panel / list class, check the "Style Overview" page of the vgo-ui docs** (`vgo-ui/docs/src/views/docs/styles.md`) — it is the single vocabulary.
+`bun run lint` 会运行 `scripts/check-styles.mjs` 来强制执行上述规则；任何违规都会失败。有两种豁免机制：
 
-- Buttons: `.vgo-button` + `--primary` / `--danger` / `--text` / `--overlay` / `--overlay-light`, orthogonal with `--icon` / `--round` / `--sm` / `--lg`; the selected state uses `.is-active`.
-- Panels: `.vgo-panel` (card), `--flat` (toolbar / header / footer), `--overlay` and `--overlay-light` (floating over images/videos; pick by the brightness of the underlying media — neither flips with the theme). There is no fifth variant.
-- List rows: `.vgo-list-item` + `.is-active` / `.is-disabled`. Also `.vgo-empty`, `.vgo-badge`, `.vgo-progress`.
-- Spacing / font size / icons / control height / z-index / duration always use `--vgo-space-*`, `--vgo-font-*`, `--vgo-icon-*`, `--vgo-control-*`, `--vgo-z-*`, `--vgo-duration-*`.
+- 沉浸式 / 3D / 歌词编排类的“氛围层”按文件豁免；名单在脚本的 `FULLY_EXEMPT` 中。
+- 在某一行或声明上方写 `// vgo-allow: reason` 可单行豁免；理由必须清楚。
 
-Banned: literal colors, literal `border-radius`, custom `box-shadow`, `backdrop-filter`, gradient backgrounds, `var(--el-*)`, `var(--vgo-x, #hex)` fallbacks, non-scoped `<style>`.
+注意主题层选择器是 `body.vgo-theme-default .vgo-x`（优先级 0,2,1），单个扁平的 scoped 类无法胜过它。要覆盖主题属性（通常是 `--flat` 的 `border: 0`），再嵌套一层父选择器。
 
-`bun run lint` runs `scripts/check-styles.mjs` to enforce the rules above; any violation fails. Two exemption mechanisms:
+### E2E 测试
 
-- Immersive / 3D / lyric-orchestration "atmosphere layers" are exempt per file; the list lives in the script's `FULLY_EXEMPT`.
-- Exempt a single line or declaration by writing `// vgo-allow: reason` above it; the reason must be clear.
+`e2e/` 是一个独立的 Playwright 子项目，用真实浏览器驱动构建后的应用（见 `e2e/README.md`）。
 
-Note that the theme-layer selector is `body.vgo-theme-default .vgo-x` (specificity 0,2,1), which a flat single scoped class cannot beat. To override a themed property (typically `--flat`'s `border: 0`), nest one more parent selector.
+- **除非用户要求，否则不要新增或运行 E2E 测试。** 小改动——文案、样式、菜单项、调试夹具——通过阅读代码并运行 `bun run lint` / `bun run type-check`，再加上其所触及后端代码旁边的 Go 测试来验证即可。测试套件会重新构建前端、内嵌并启动服务，所以即使改一行也要花大约一分钟。
+- 当用户确实要求测试，或改动大到仅靠阅读不够（对话框、任务生命周期、上传/下载流程）时，把用例加到 `e2e/`，并先**只运行受影响的 spec**（`cd e2e && node scripts/run-tests.mjs tests/0x-....spec.ts`）。只有被要求时才运行完整套件。
+- 让套件配得上它的成本：测试用户可见的契约（剪贴板、磁盘上的文件、屏幕上的对话框），而不是实现细节。它曾发现的三个 bug 都只能在浏览器里看到。
+- 截图来自测试（`e2e/screenshots/`），也是文档引用的图片；删除测试时一并删除其截图，并从文档中移除引用。
+- `expect.poll` 的回调抛出异常时会立即失败而不是重试，所以等待异步结果必须通过不抛出的辅助函数读取（`e2e/tests/helpers.ts` 中的 `readTextIfExists`）。
+- 无法从浏览器驱动的内容（文件操作原语、任务状态机、HTTP 处理器）应放在对应代码旁边的 Go 测试里。
 
-### E2E tests
+## 更新日志
 
-`e2e/` is a separate Playwright sub-project that drives the built app in a real browser (see `e2e/README.md`).
+`CHANGELOG.md` 位于仓库根目录，并且保持**极简**：只记录用户能感知的变化，每件事一条。
 
-- **Do not add or run E2E tests unless the user asks.** A small change — copy, styling, a menu entry, a debug fixture — is verified by reading the code and running `bun run lint` / `bun run type-check`, plus the Go tests next to whatever backend code it touches. The suite rebuilds the frontend, embeds it and starts a server, so it costs about a minute for a one-line change.
-- When the user does ask for tests, or the change is large enough that reading it is not enough (dialogs, task lifecycle, upload/download flows), add the case to `e2e/` and run **only the affected spec** first (`cd e2e && node scripts/run-tests.mjs tests/0x-....spec.ts`). Run the whole suite only when asked.
-- Keep the suite worth its cost: test the user-visible contract (the clipboard, the files on disk, the dialogs on screen), not the implementation. The three bugs it did find were only visible in a browser.
-- Screenshots come from the tests (`e2e/screenshots/`) and are what the docs embed; when a test is removed, its screenshot goes too, and the docs reference is dropped with them.
-- `expect.poll` fails immediately when its callback throws instead of retrying, so waiting for an asynchronous result must read through a non-throwing helper (`readTextIfExists` in `e2e/tests/helpers.ts`).
-- Things that cannot be driven from a browser (file-operations primitives, task state machine, HTTP handlers) belong in Go tests next to the code.
-
-## Changelog
-
-`CHANGELOG.md` lives at the repository root and is **minimal**: only record changes users can perceive, one item per thing.
-
-- Newest version first. Add the item under the latest version heading.
-- Groups appear only as needed, with no empty headings: `### UI` / `### Features` / `### Fixes` / `### Engineering`. `Engineering` only holds things that affect the development workflow (guardrails, build, lint); purely internal refactors are not recorded.
-- Use one sentence to say what change the user sees; do not list which files or class names changed — that is git log's job.
-- When a change is specific to the frontend or the backend, say which side (frontend / backend).
-- Start every list item with a short bold summary label, then a colon, then the one-sentence description. Example: `- **Icons**: ...`, `- **Fix**: ...`, `- **UI**: ...`. Keep labels short and consistent.
-- The version number must match in two places and be changed together at release: `frontend/src/enum/version.ts` and `const Version` in `backend-go/config/config.go`.
+- 最新版本在最上面。把条目加在最新版本标题下。
+- 分组仅在需要时出现，不留空标题：`### UI` / `### 功能` / `### 修复` / `### 工程`。`工程` 只放影响开发工作流的内容（约束检查、构建、lint）；纯内部重构不记录。
+- 用一句话说明用户看到的变化；不要列出改了哪些文件或类名——那是 git log 的职责。
+- 当改动特定于前端或后端时，说明是哪一侧（前端 / 后端）。
+- 每条列表项以简短的粗体摘要标签开头，然后冒号，再是一句话描述。示例：`- **图标**：...`、`- **修复**：...`、`- **UI**：...`。标签保持简短一致。
+- 版本号必须在两处保持一致，并在发布时一起修改：`frontend/src/enum/version.ts` 和 `backend-go/config/config.go` 中的 `const Version`。
 
 ## Git
 
-Never add a `Co-authored-by` trailer to a commit message, The commit is the repository author's alone.
+绝不要在提交信息中添加 `Co-authored-by` 尾注，提交只属于仓库作者本人。
 
-## Go backend architecture
+## Go 后端架构
 
-The `backend-go` folder is the backend implementation;
+`backend-go` 文件夹是后端实现；
 
-- Stack: Echo
-- Development/build steps: see `backend-go/README.md`
-- Config file loading: `backend-go/config`
-- Auth: JWT, short-lived tickets, cookies, IP rate limiting — `backend-go/middlewares`
-- Core routes: `backend-go/routes/files.go`
+- 技术栈：Echo
+- 开发/构建步骤：见 `backend-go/README.md`
+- 配置文件加载：`backend-go/config`
+- 认证：JWT、短期 ticket、cookie、IP 限流——`backend-go/middlewares`
+- 核心路由：`backend-go/routes/files.go`

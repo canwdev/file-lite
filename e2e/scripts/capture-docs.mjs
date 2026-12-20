@@ -33,8 +33,8 @@ const repoRoot = path.resolve(e2eDir, '..')
 const outDir = path.join(repoRoot, 'docs', 'screenshots')
 
 const BASE = `http://127.0.0.1:${DOCS_PORT}`
-const VIEWPORT = { width: 1440, height: 900 }
-const OUT_WIDTH = 1280
+const VIEWPORT = { width: 1366, height: 768 }
+const OUT_WIDTH = 1366
 
 const args = process.argv.slice(2)
 const skipBuild = process.env.E2E_SKIP_BUILD === '1' || args.includes('--no-build')
@@ -110,7 +110,7 @@ async function shotTabsSplit(page) {
   await expect(page.locator('.explorer-tabs__label')).toHaveCount(3)
 
   // 左面板点一下，确保焦点（也就是主题色边框）在 Pictures 这一侧
-  await page.locator('.el-splitter-panel').first().locator('tr[data-name="Autumn forest.jpg"]').click()
+  await page.locator('.el-splitter-panel').first().locator('tr[data-name="Mountain fjord.jpg"]').click()
   await settle(page, 700)
 }
 
@@ -163,7 +163,7 @@ async function cleanupTransfersTasks(page) {
 /** 03 Endless Gallery：整屏媒体 + 底部缩略图条。 */
 async function shotGallery(page) {
   await openFolder(page, 'Pictures')
-  await row(page, 'Aurora over the lake.jpg').dblclick()
+  await row(page, 'Mountain fjord.jpg').dblclick()
   await expect(page.locator('.endless-gallery')).toBeVisible()
   await page.waitForFunction(() => {
     const imgs = [...document.querySelectorAll('.endless-gallery img')]
@@ -190,7 +190,7 @@ async function shotMusicPlayer(page) {
 /** 05 视频播放器：ArtPlayer 播放中，控件可见。 */
 async function shotVideoPlayer(page) {
   await openFolder(page, 'Videos')
-  await row(page, 'Big Buck Bunny.mp4').dblclick()
+  await row(page, 'Sunset coast.mp4').dblclick()
   await expect(page.locator('.media-player')).toBeVisible()
   const video = page.locator('.media-player video').first()
   await video.waitFor({ timeout: 30_000 })
@@ -222,7 +222,7 @@ async function shotTextEditor(page) {
   await openFolder(page, 'Documents')
   await row(page, 'release-notes.md').dblclick()
   await expect(page.locator('.text-editor-wrap')).toBeVisible()
-  await page.locator('.text-editor-textarea').waitFor()
+  await page.locator('.text-editor-editor .monaco-editor .view-lines').waitFor()
   await settle(page, 600)
 }
 
@@ -247,7 +247,7 @@ async function shotProperties(page) {
   for (const [index, name] of names.entries()) {
     await row(page, name).click({ button: 'right' })
     // 菜单项在视口外时 Playwright 会先滚动再点，而滚动会把菜单关掉。直接派发点击。
-    const item = page.locator('.vgo-context-menu__item', { hasText: 'Properties' })
+    const item = page.locator('.vgo-context-menu__item', { hasText: 'Properties' }).last()
     await expect(item).toBeVisible()
     await item.evaluate(el => el.click())
     const opened = page.locator('.app-window').last()
@@ -258,14 +258,14 @@ async function shotProperties(page) {
       throw new Error(`properties window for ${name} is ${Math.round(box?.width ?? 0)}×${Math.round(box?.height ?? 0)}, expected about 460px wide`)
     }
     // Keep the file list clear until every window is open.
-    await placeWindow(opened, 960, 48 + index * 24)
+    await placeWindow(opened, 890, 48 + index * 20)
   }
   const windows = page.locator('.app-window')
   await expect(windows).toHaveCount(3)
   const placements = [
-    [130, 370],
-    [480, 445],
-    [840, 520],
+    [120, 300],
+    [450, 355],
+    [800, 410],
   ]
   for (const [index, win] of (await windows.all()).entries()) {
     await expect(win.locator('.properties-row', { hasText: 'Contains' }).locator('.properties-value'))
@@ -382,8 +382,9 @@ function writeScreenshot(name, png) {
   execFileSync('ffmpeg', [
     '-v', 'error', '-y',
     '-i', temp,
-    '-vf', `scale=${OUT_WIDTH}:-1`,
-    '-c:v', 'libwebp', '-quality', '82', '-compression_level', '6',
+    '-vf', `scale=${OUT_WIDTH}:-1:flags=lanczos`,
+    // 无损：有损 WebP 会把 1x 界面文字糊掉，截图里几乎全是文字和细线。
+    '-c:v', 'libwebp', '-lossless', '1', '-compression_level', '6',
     out,
   ])
   fs.rmSync(temp)
@@ -421,21 +422,37 @@ async function main() {
       if (!wanted(shot.name)) {
         continue
       }
+      // 奇数截图用明亮主题，偶数截图用黑暗主题
+      const dark = Number.parseInt(shot.name.slice(0, 2), 10) % 2 === 0
       const context = await browser.newContext({
         viewport: VIEWPORT,
-        deviceScaleFactor: 2,
-        colorScheme: 'light',
+        deviceScaleFactor: 1,
+        colorScheme: dark ? 'dark' : 'light',
+        locale: 'en-US',
       })
       await context.addCookies(authCookies.map(cookie => ({ ...cookie, url: BASE })))
-      // 网格图标默认 48px，缩略图太小；mergeDefaults 会把这一段并进本地设置
-      await context.addInitScript(() => {
-        localStorage.setItem('file_lite_local_settings_store', JSON.stringify({ iconSizeGrid: 200 }))
-      })
+      // 按编号固定主题；网格图标调大便于展示缩略图
+      await context.addInitScript((isDark) => {
+        localStorage.setItem('file_lite_local_settings_store', JSON.stringify({
+          iconSizeGrid: 200,
+          themeMode: isDark ? 'dark' : 'light',
+          themeStyle: 'default',
+        }))
+      }, dark)
       const page = await context.newPage()
       console.log(`[docs] capturing ${shot.name}`)
       try {
         await login(page)
         await shot.run(page, context)
+        // 点击底部按钮可能把窗口内容滚动容器带偏，截图前复位并等过渡结束
+        await page.waitForFunction(() => !document.querySelector('.vgo-window.is-transitioning'), null, { timeout: 3000 }).catch(() => {})
+        await page.evaluate(() => {
+          // overflow: hidden 的播放器容器也会被聚焦/点击带出 scrollLeft/scrollTop，必须一并复位
+          for (const el of document.querySelectorAll('.vgo-window-stack__content, .media-player-wrap, .media-player')) {
+            el.scrollTop = 0
+            el.scrollLeft = 0
+          }
+        })
         const file = writeScreenshot(shot.name, await page.screenshot())
         console.log(`[docs]   → docs/screenshots/${file}`)
       }

@@ -24,29 +24,29 @@ const AUDIO_DIR = path.join(samplesDir, 'audio')
 const VIDEO_DIR = path.join(samplesDir, 'videos')
 const MUSIC_DIR = path.join(samplesDir, 'music')
 
-/** 图片素材：picsum 的 seed 固定，同一 seed 每次返回同一张图，截图可复现。 */
+/** 图片素材：picsum 的固定 id，内容都是风景照，截图可复现。 */
 export const demoImages = [
-  { file: 'Aurora over the lake.jpg', seed: 'file-lite-aurora' },
-  { file: 'Mountain trail.jpg', seed: 'file-lite-trail' },
-  { file: 'Autumn forest.jpg', seed: 'file-lite-forest' },
-  { file: 'Blue hour skyline.jpg', seed: 'file-lite-skyline' },
-  { file: 'Desert dunes.jpg', seed: 'file-lite-dunes' },
-  { file: 'Harbour at dusk.jpg', seed: 'file-lite-harbour' },
-  { file: 'Snowy peaks.jpg', seed: 'file-lite-peaks' },
-  { file: 'City lights.jpg', seed: 'file-lite-city' },
-  { file: 'River valley.jpg', seed: 'file-lite-valley' },
-  { file: 'Sunflower field.jpg', seed: 'file-lite-sunflower' },
+  { file: 'Mountain fjord.jpg', id: 1015 },
+  { file: 'Waterfall rainbow.jpg', id: 1035 },
+  { file: 'Snowy peaks.jpg', id: 1036 },
+  { file: 'Sunrise ridge.jpg', id: 1037 },
+  { file: 'Forest waterfall.jpg', id: 1038 },
+  { file: 'Yosemite valley.jpg', id: 1043 },
+  { file: 'Mountain river.jpg', id: 1044 },
+  { file: 'Misty cliffs.jpg', id: 1045 },
+  { file: 'Coastal cliffs.jpg', id: 1050 },
+  { file: 'Lake pier.jpg', id: 1051 },
 ]
 
-/** 视频素材：test-videos.co.uk 的 1MB 片段。 */
+/** 视频素材：用独立于图片/封面的风景图在本地合成的 16:9 缓慢推近片段。 */
 export const demoVideos = [
   {
-    file: 'Big Buck Bunny.mp4',
-    url: 'https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4',
+    file: 'Sunset coast.mp4',
+    images: [1016, 1052, 1057],
   },
   {
-    file: 'Sintel trailer.mp4',
-    url: 'https://test-videos.co.uk/vids/sintel/mp4/h264/360/Sintel_360_10s_1MB.mp4',
+    file: 'Highland mist.mp4',
+    images: [1021, 1049, 1055],
   },
 ]
 
@@ -58,7 +58,7 @@ export const demoMusic = [
     title: 'Borealis',
     artist: 'Vexento',
     album: 'Northern Skies',
-    cover: 'file-lite-cover-aurora',
+    cover: 1022,
     lyrics: [
       'Under a sky that never sleeps',
       'The river carries what it keeps',
@@ -74,7 +74,7 @@ export const demoMusic = [
     title: 'Morning Light',
     artist: 'Kai Engel',
     album: 'Daybreak EP',
-    cover: 'file-lite-cover-morning',
+    cover: 1018,
     lyrics: [
       'Curtains turn to gold',
       'The kettle starts to sing',
@@ -88,7 +88,7 @@ export const demoMusic = [
     title: 'Night Drive',
     artist: 'Jesse Gallagher',
     album: 'Midnight City',
-    cover: 'file-lite-cover-night',
+    cover: 1019,
     lyrics: [
       'Headlights on an empty lane',
       'The radio is half asleep',
@@ -103,7 +103,7 @@ export const demoMusic = [
     title: 'Ocean Waves',
     artist: 'Aakash Gandhi',
     album: 'Ambient Shores',
-    cover: 'file-lite-cover-ocean',
+    cover: 1053,
     lyrics: [
       'Salt air and a slow tide',
       'Footprints that the water hides',
@@ -245,6 +245,49 @@ export function hasFfmpeg() {
   }
 }
 
+function synthesizeVideo(video, { refresh, log }) {
+  const dest = path.join(VIDEO_DIR, video.file)
+  if (!refresh && sizeOf(dest) > 0) {
+    return false
+  }
+  fs.mkdirSync(VIDEO_DIR, { recursive: true })
+  const inputs = video.images.map(id => path.join(IMAGE_DIR, `${id}.jpg`))
+  if (inputs.some(file => !fs.existsSync(file))) {
+    throw new Error(`${video.file} is missing source images`)
+  }
+  const clipSeconds = 4
+  const fade = 1
+  const args = ['-v', 'error', '-y']
+  for (const file of inputs) {
+    args.push('-loop', '1', '-t', String(clipSeconds), '-i', file)
+  }
+  const filters = inputs.map((_, index) => {
+    return `[${index}:v]scale=1600:900:force_original_aspect_ratio=increase,crop=1600:900,`
+      + `zoompan=z='min(zoom+0.0004,1.08)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':`
+      + `d=${clipSeconds * 25}:s=1280x720:fps=25,setsar=1,format=yuv420p[v${index}]`
+  })
+  let last = 'v0'
+  for (let index = 1; index < inputs.length; index++) {
+    const next = index === inputs.length - 1 ? 'out' : `x${index}`
+    filters.push(`[${last}][v${index}]xfade=transition=fade:duration=${fade}:offset=${index * (clipSeconds - fade)}[${next}]`)
+    last = next
+  }
+  if (inputs.length === 1) {
+    filters.push('[v0]null[out]')
+  }
+  args.push(
+    '-filter_complex', filters.join(';'),
+    '-map', '[out]',
+    '-t', String(inputs.length * clipSeconds - (inputs.length - 1) * fade),
+    '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '28', '-preset', 'medium',
+    '-movflags', '+faststart', '-an',
+    dest,
+  )
+  execFileSync('ffmpeg', args, { stdio: 'inherit' })
+  log(`  ▶ ${video.file} (scenic clip)`)
+  return true
+}
+
 function synthesizeMusic(track, { refresh, log }) {
   const dest = path.join(MUSIC_DIR, track.file)
   if (!refresh && sizeOf(dest) > 0) {
@@ -288,7 +331,12 @@ export async function ensureSamples({ refresh = false, log = console.log } = {})
   log(`[docs] samples in ${samplesDir}`)
   log('[docs] images (picsum.photos)')
   for (const image of demoImages) {
-    if (await fetchToFile(`https://picsum.photos/seed/${image.seed}/1600/1000`, path.join(IMAGE_DIR, `${image.seed}.jpg`), { refresh, log })) {
+    if (await fetchToFile(`https://picsum.photos/id/${image.id}/1600/1000`, path.join(IMAGE_DIR, `${image.id}.jpg`), { refresh, log })) {
+      changed++
+    }
+  }
+  for (const id of [...new Set(demoVideos.flatMap(video => video.images))]) {
+    if (await fetchToFile(`https://picsum.photos/id/${id}/1600/1000`, path.join(IMAGE_DIR, `${id}.jpg`), { refresh, log })) {
       changed++
     }
   }
@@ -300,23 +348,23 @@ export async function ensureSamples({ refresh = false, log = console.log } = {})
     }
   }
 
-  log('[docs] videos (test-videos.co.uk)')
-  for (const video of demoVideos) {
-    if (await fetchToFile(video.url, path.join(VIDEO_DIR, video.file), { refresh, log })) {
-      changed++
-    }
-  }
-
   log('[docs] covers (picsum.photos)')
   for (const track of demoMusic) {
-    if (await fetchToFile(`https://picsum.photos/seed/${track.cover}/700/700`, path.join(COVER_DIR, `${track.cover}.jpg`), { refresh, log })) {
+    if (await fetchToFile(`https://picsum.photos/id/${track.cover}/700/700`, path.join(COVER_DIR, `${track.cover}.jpg`), { refresh, log })) {
       changed++
     }
   }
 
   if (!hasFfmpeg()) {
-    log('[docs] ffmpeg not found: music keeps no cover or lyrics, video thumbnails will be missing')
+    log('[docs] ffmpeg not found: music keeps no cover or lyrics, videos and video thumbnails will be missing')
     return changed
+  }
+
+  log('[docs] videos (ffmpeg: scenic clips from images)')
+  for (const video of demoVideos) {
+    if (synthesizeVideo(video, { refresh, log })) {
+      changed++
+    }
   }
 
   log('[docs] music (ffmpeg: embedded cover + lyrics)')
@@ -330,7 +378,7 @@ export async function ensureSamples({ refresh = false, log = console.log } = {})
 
 /** 素材在缓存里的路径，供 docs-fixture.mjs 拷贝。 */
 export const samplePaths = {
-  image: image => path.join(IMAGE_DIR, `${image.seed}.jpg`),
+  image: image => path.join(IMAGE_DIR, `${image.id}.jpg`),
   video: video => path.join(VIDEO_DIR, video.file),
   music: track => path.join(MUSIC_DIR, track.file),
 }

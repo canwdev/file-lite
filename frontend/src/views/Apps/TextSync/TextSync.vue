@@ -2,11 +2,16 @@
 import type { SharedWsServerMessage, TextSyncChannel, TextSyncClientMessage } from '@/types/server'
 import { useDebounceFn } from '@vueuse/core'
 import { ensureSharedWsConnected, sendSharedWsMessage, sharedWsConnected, subscribeSharedWsMessage } from '@/api/shared-ws'
-import { TEXT_SYNC_CHANNELS } from '@/types/server'
+import MonacoEditor from '@/components/MonacoEditor.vue'
+import { localSettingsStore } from '@/store'
+import { TEXT_SYNC_CHANNELS, TEXT_SYNC_MAX_BYTES } from '@/types/server'
 
 const activeChannel = ref<TextSyncChannel>('CH1')
 const textContent = ref('')
+const textEncoder = new TextEncoder()
+const editorRef = ref<InstanceType<typeof MonacoEditor> | null>(null)
 const textareaRef = ref<HTMLTextAreaElement | null>(null)
+const useMonaco = computed(() => localSettingsStore.value.useMonacoEditor)
 
 let applyingRemoteText = false
 let stopSharedWsSubscription: (() => void) | null = null
@@ -24,10 +29,22 @@ const sendTextUpdate = useDebounceFn((text: string) => {
     channel: activeChannel.value,
     text,
   })
-}, 120)
+}, 250)
+
+let warnedOverLimit = false
+
+function exceedsTextLimit(text: string) {
+  if (text.length > TEXT_SYNC_MAX_BYTES)
+    return true
+  if (text.length * 3 <= TEXT_SYNC_MAX_BYTES)
+    return false
+  return textEncoder.encode(text).length > TEXT_SYNC_MAX_BYTES
+}
 
 function applyRemoteText(text: string) {
   applyingRemoteText = true
+  sendTextUpdate.cancel()
+  warnedOverLimit = false
   textContent.value = text
   setTimeout(() => {
     applyingRemoteText = false
@@ -71,6 +88,15 @@ watch(textContent, (value) => {
   if (applyingRemoteText) {
     return
   }
+  if (exceedsTextLimit(value)) {
+    sendTextUpdate.cancel()
+    if (!warnedOverLimit) {
+      warnedOverLimit = true
+      window.$message?.warning($t('file_lite_i18n.text_sync_limit_exceeded'))
+    }
+    return
+  }
+  warnedOverLimit = false
   sendTextUpdate(value)
 })
 
@@ -122,15 +148,22 @@ function clearText() {
  * 等这一轮 DOM 刷完（父组件已把它显示出来）再聚焦；窗口管理器随后把焦点放到内容容器时，
  * focusContent 会因为「焦点已在窗口内」而跳过，不会抢走。
  */
-async function focusTextarea(): Promise<void> {
+async function focusEditor(): Promise<void> {
   await nextTick()
-  textareaRef.value?.focus({ preventScroll: true })
+  if (useMonaco.value)
+    editorRef.value?.focus()
+  else
+    textareaRef.value?.focus({ preventScroll: true })
 }
+
+watch(useMonaco, () => {
+  void focusEditor()
+})
 
 onMounted(() => {
   stopSharedWsSubscription = subscribeSharedWsMessage(handleSharedWsMessage)
   void ensureTextSyncConnected()
-  void focusTextarea()
+  void focusEditor()
 })
 
 onBeforeUnmount(() => {
@@ -173,7 +206,16 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
+    <MonacoEditor
+      v-if="useMonaco"
+      ref="editorRef"
+      v-model="textContent"
+      class="text-sync-editor"
+      :placeholder="$t('file_lite_i18n.n_0_type_text_here_sync_in_real_ti', [activeChannel]) + ELLIPSIS"
+      autofocus
+    />
     <textarea
+      v-else
       ref="textareaRef"
       v-model="textContent"
       class="vgo-input text-sync-textarea"
@@ -221,6 +263,10 @@ onBeforeUnmount(() => {
   svg {
     font-size: inherit;
   }
+}
+
+.text-sync-editor {
+  min-height: 220px;
 }
 
 .text-sync-textarea {

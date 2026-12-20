@@ -273,7 +273,7 @@ onBeforeUnmount(() => {
                 :label="row.label"
                 :collapsed="row.collapsed"
                 @toggle="$emit('toggleGroup', row.id)"
-                @select="$emit('selectGroup', row.id)"
+                @select="$emit('selectGroup', row.id, $event)"
               />
             </td>
           </tr>

@@ -530,43 +530,46 @@ function showStarredPathMenu(path: string, event: MouseEvent) {
       <!-- 标签模式：一项一个容器，v-show 保活（隐藏的标签不加载预览，见 ThemedIcon）；
            拆分项内部用 el-splitter 排两个面板，单标签项只有一个面板，不画分隔线 -->
       <template v-if="tabsMode">
-        <div
-          v-for="item in items"
-          v-show="item.id === activeItemId"
-          :key="item.id"
-          class="explorer-tab-panel"
-        >
-          <el-splitter :layout="splitterLayout(item)">
-            <el-splitter-panel
-              v-for="pane in item.tabs"
-              :key="pane.id"
-              @mousedown="activateTab(pane.id)"
-              @focusin="activateTab(pane.id)"
-            >
-              <ExplorerPane
-                :path="pane.path"
-                :view="pane.view"
-                :active="item.id === activeItemId"
-                :focused="pane.id === activeTabId"
-                :shortcut-scope="paneScope(pane.id)"
-                :select-file-mode="selectFileMode"
-                :multiple="multiple"
-                :content-only="contentOnly"
-                :file-filter-pattern="fileFilterPattern"
-                @update:path="(path: string) => onPanePathUpdate(pane.id, path)"
-                @update:view="(view: ExplorerPaneView) => setPaneView(pane.id, view)"
-                @handle-select="emit('handleSelect', $event)"
-                @cancel-select="emit('cancelSelect')"
-                @open-path-in-new-tab="openPathInNewTab"
-              />
-              <!-- 拆分视图下聚焦面板的描边：必须是不吃点击的浮层，画在面板自身上会被
-                   内部有背景的元素（工具栏、滚动区、状态栏）盖住 -->
-              <div
-                v-if="isSplitItem(item) && pane.id === activeTabId"
-                class="explorer-pane-outline"
-              />
-            </el-splitter-panel>
-          </el-splitter>
+        <div class="explorer-tab-panels">
+          <div
+            v-for="item in items"
+            :key="item.id"
+            class="explorer-tab-panel"
+            :class="{ 'is-inactive': item.id !== activeItemId }"
+          >
+            <el-splitter :layout="splitterLayout(item)">
+              <el-splitter-panel
+                v-for="pane in item.tabs"
+                :key="pane.id"
+                @mousedown="activateTab(pane.id)"
+                @focusin="activateTab(pane.id)"
+              >
+                <ExplorerPane
+                  v-show="item.id === activeItemId"
+                  :path="pane.path"
+                  :view="pane.view"
+                  :active="item.id === activeItemId"
+                  :focused="pane.id === activeTabId"
+                  :shortcut-scope="paneScope(pane.id)"
+                  :select-file-mode="selectFileMode"
+                  :multiple="multiple"
+                  :content-only="contentOnly"
+                  :file-filter-pattern="fileFilterPattern"
+                  @update:path="(path: string) => onPanePathUpdate(pane.id, path)"
+                  @update:view="(view: ExplorerPaneView) => setPaneView(pane.id, view)"
+                  @handle-select="emit('handleSelect', $event)"
+                  @cancel-select="emit('cancelSelect')"
+                  @open-path-in-new-tab="openPathInNewTab"
+                />
+                <!-- 拆分视图下聚焦面板的描边：必须是不吃点击的浮层，画在面板自身上会被
+                     内部有背景的元素（工具栏、滚动区、状态栏）盖住 -->
+                <div
+                  v-if="isSplitItem(item) && pane.id === activeTabId"
+                  class="explorer-pane-outline"
+                />
+              </el-splitter-panel>
+            </el-splitter>
+          </div>
         </div>
       </template>
       <!-- 选择器：固定单面板，路径沿用 NAV_PATH，视图偏好走全局设置 -->
@@ -655,12 +658,28 @@ function showStarredPathMenu(path: string, event: MouseEvent) {
     z-index: var(--vgo-z-sticky);
   }
 
-  // 标签项容器：v-show 保活，撑满侧边栏右侧的区域
-  .explorer-tab-panel {
-    display: flex;
+  // 标签项容器：所有标签项叠在同一个网格单元里，隐藏项只靠 visibility 隐藏而不是
+  // display:none——el-splitter 用 ResizeObserver 量容器宽度写 panel 的 flex-basis，
+  // 一旦在 display:none 下量到 0，切回来第一帧整个面板宽度就是 0（肉眼可见的闪一下）。
+  // 真正的面板内容仍由 ExplorerPane 上的 v-show 隐藏，避免后台标签页参与布局 / 加载预览。
+  .explorer-tab-panels {
+    display: grid;
     flex: 1;
     min-width: 0;
+    min-height: 0;
+  }
+
+  .explorer-tab-panel {
+    grid-area: 1 / 1;
+    display: flex;
+    min-width: 0;
+    min-height: 0;
     height: 100%;
+
+    &.is-inactive {
+      visibility: hidden;
+      pointer-events: none;
+    }
   }
 
   // el-splitter 是单根子组件，根节点会带上本组件的 scope id；el-splitter-panel 是多根

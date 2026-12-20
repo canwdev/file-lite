@@ -35,6 +35,9 @@ async function closeWindow(win: Locator) {
 
 test.describe('file picker', () => {
   test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('file_lite_local_settings_store', JSON.stringify({ useMonacoEditor: false }))
+    })
     await login(page)
     await openFolder(page, 'apps')
   })

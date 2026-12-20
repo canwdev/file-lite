@@ -3,10 +3,13 @@ import type { MenuBarOptions } from '@canwdev/vgo-ui'
 import type { LineEnding } from './text-editor-line-endings'
 import { ContextMenuBar, useUnSavedChanges } from '@canwdev/vgo-ui'
 import { useDebounceFn } from '@vueuse/core'
+import MonacoEditor from '@/components/MonacoEditor.vue'
 import { injectShortcutScope, useShortcut } from '@/hooks/use-shortcut'
 import { useFileLiteSdk } from '@/sdk/use-app-sdk'
+import { localSettingsStore } from '@/store'
 import { bytesToSize } from '@/utils'
 import { baseContextMenuOptions } from '@/utils/context-menu'
+import { languageForPath } from './editor-language'
 import { applyLineEnding, detectLineEnding } from './text-editor-line-endings'
 
 const sdk = useFileLiteSdk()
@@ -91,8 +94,10 @@ const filename = ref('')
 /** The opened entry's size, captured with the launch so the limit check stays cheap. */
 const fileSize = ref<number | null>(null)
 
+const editorRef = ref<InstanceType<typeof MonacoEditor>>()
 const editRef = ref<HTMLTextAreaElement>()
 const wrapRef = ref<HTMLElement>()
+const useMonaco = computed(() => localSettingsStore.value.useMonacoEditor)
 const editContent = ref('')
 const isLoading = ref(false)
 const { isChanged } = useUnSavedChanges()
@@ -110,11 +115,20 @@ const cursorColumn = ref(1)
 
 const encodingLabel = computed(() => CHARSET_LABELS[fileCharset.value] ?? (fileCharset.value || '—'))
 const lineEndingLabel = computed(() => LINE_ENDING_LABELS[lineEnding.value])
+const editorLanguage = computed(() => languageForPath(filename.value || absPath.value))
 const cursorPositionLabel = computed(() => `Ln ${cursorLine.value}, Col ${cursorColumn.value}`)
 const lineCountLabel = computed(() => `${totalLines.value} ${totalLines.value === 1 ? 'line' : 'lines'}`)
 
-/** 状态栏内容。一次 O(n) 扫描，所以大文件上要防抖。 */
-function refreshStatus() {
+function onEditorStatus(status: { line: number, column: number, lineCount: number }) {
+  cursorLine.value = status.line
+  cursorColumn.value = status.column
+  totalLines.value = status.lineCount
+}
+
+/** Status line for the plain-textarea fallback. */
+function refreshTextareaStatus() {
+  if (useMonaco.value)
+    return
   const text = editContent.value
   const caret = Math.min(editRef.value?.selectionStart ?? 0, text.length)
   let lines = 1
@@ -134,8 +148,18 @@ function refreshStatus() {
   cursorColumn.value = caret - lineStart + 1
 }
 
-const scheduleStatus = useDebounceFn(refreshStatus, 80)
-watch(editContent, () => scheduleStatus())
+const scheduleTextareaStatus = useDebounceFn(refreshTextareaStatus, 80)
+watch(editContent, () => {
+  if (!useMonaco.value)
+    scheduleTextareaStatus()
+})
+
+watch(editRef, (el) => {
+  if (el && !useMonaco.value) {
+    void focusEditor()
+    refreshTextareaStatus()
+  }
+})
 
 interface FileTooLarge {
   name: string
@@ -144,29 +168,22 @@ interface FileTooLarge {
 const fileTooLarge = ref<FileTooLarge | null>(null)
 
 async function focusEditor() {
-  const tryFocus = () => {
-    const el = editRef.value
-    if (!el)
-      return false
-    el.focus({ preventScroll: true })
-    return document.activeElement === el
-  }
-
   for (const delay of [0, 50, 150, 300]) {
     if (delay)
       await new Promise(resolve => setTimeout(resolve, delay))
     await nextTick()
-    if (tryFocus())
+    if (useMonaco.value) {
+      if (editorRef.value) {
+        editorRef.value.focus()
+        return
+      }
+    }
+    else if (editRef.value) {
+      editRef.value.focus({ preventScroll: true })
       return
+    }
   }
 }
-
-watch(editRef, (el) => {
-  if (el) {
-    void focusEditor()
-    refreshStatus()
-  }
-})
 
 async function confirmUnsavedChanges(message: string) {
   try {
@@ -229,7 +246,7 @@ async function openFile() {
     editContent.value = text
     fileCharset.value = charset
     lineEnding.value = detectLineEnding(text)
-    refreshStatus()
+    refreshTextareaStatus()
     setTimeout(() => {
       isChanged.value = false
     })
@@ -486,14 +503,24 @@ useShortcut({
         <i-mdi-open-in-new /> {{ $t('file_lite_i18n.open_in_browser') }} </a>
     </div>
     <template v-else>
+      <MonacoEditor
+        v-if="useMonaco"
+        ref="editorRef"
+        v-model="editContent"
+        class="text-editor-editor"
+        :language="editorLanguage"
+        autofocus
+        @status="onEditorStatus"
+      />
       <textarea
+        v-else
         ref="editRef"
         v-model="editContent"
         class="vgo-input vgo-u-font-code text-editor-textarea"
-        @input="scheduleStatus"
-        @keyup="scheduleStatus"
-        @click="scheduleStatus"
-        @select="scheduleStatus"
+        @input="scheduleTextareaStatus"
+        @keyup="scheduleTextareaStatus"
+        @click="scheduleTextareaStatus"
+        @select="scheduleTextareaStatus"
       />
       <div class="text-editor-status-bar vgo-panel vgo-panel--flat">
         <div class="vgo-u-flex-wrap-center">
@@ -526,6 +553,10 @@ useShortcut({
   .vgo-context-menu-bar {
     padding: var(--vgo-space-1) 0;
     flex: unset;
+  }
+
+  .text-editor-editor {
+    min-height: 0;
   }
 
   .text-editor-textarea {

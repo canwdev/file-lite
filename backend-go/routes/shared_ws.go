@@ -27,9 +27,9 @@ const (
 	sharedWSWriteWait      = 10 * time.Second
 	sharedWSPongWait       = 60 * time.Second
 	sharedWSPingPeriod     = 25 * time.Second
-	// 入站消息只剩 text-sync 的短文本（命令都走 HTTP）：给一个上限，
-	// 免得一条畸形消息就把连接的内存吃光。
-	sharedWSMaxMessageBytes = 256 << 10
+	// 入站消息只剩 text-sync 的文本（命令都走 HTTP）。文本上限是 512 KiB，
+	// 这里留出一个 JSON 转义后的余量，免得一条畸形消息就把连接的内存吃光。
+	sharedWSMaxMessageBytes = 4 << 20
 )
 
 var (
@@ -60,6 +60,13 @@ type sharedWSClient struct {
 	send      chan []byte
 	done      chan struct{}
 	closeOnce sync.Once
+
+	// text-sync snapshots are full-channel state: only the latest one matters.
+	// Keep at most one pending snapshot per client instead of queueing every
+	// intermediate one, so a slow client cannot accumulate large messages.
+	textSyncMu      sync.Mutex
+	textSyncPending []byte
+	textSyncNotify  chan struct{}
 }
 
 // enqueue 把已序列化的消息放进出站队列。
@@ -85,6 +92,34 @@ func (c *sharedWSClient) close() {
 	})
 }
 
+// enqueueTextSync stores the latest full snapshot for this client. Older
+// pending snapshots are replaced rather than queued. Test clients without a
+// writer keep using the regular send queue.
+func (c *sharedWSClient) enqueueTextSync(payload []byte) {
+	if payload == nil {
+		return
+	}
+	if c.textSyncNotify == nil {
+		c.enqueue(payload, false)
+		return
+	}
+	c.textSyncMu.Lock()
+	c.textSyncPending = payload
+	c.textSyncMu.Unlock()
+	select {
+	case c.textSyncNotify <- struct{}{}:
+	default:
+	}
+}
+
+func (c *sharedWSClient) takeTextSyncPending() []byte {
+	c.textSyncMu.Lock()
+	defer c.textSyncMu.Unlock()
+	payload := c.textSyncPending
+	c.textSyncPending = nil
+	return payload
+}
+
 // writeLoop 是唯一的写协程：串行化写操作，并周期性发 ping 探测半死连接。
 func (c *sharedWSClient) writeLoop() {
 	ticker := time.NewTicker(sharedWSPingPeriod)
@@ -98,6 +133,18 @@ func (c *sharedWSClient) writeLoop() {
 			if err := c.conn.WriteMessage(websocket.TextMessage, msg); err != nil {
 				c.close()
 				return
+			}
+		case <-c.textSyncNotify:
+			for {
+				msg := c.takeTextSyncPending()
+				if msg == nil {
+					break
+				}
+				_ = c.conn.SetWriteDeadline(time.Now().Add(sharedWSWriteWait))
+				if err := c.conn.WriteMessage(websocket.TextMessage, msg); err != nil {
+					c.close()
+					return
+				}
 			}
 		case <-ticker.C:
 			_ = c.conn.SetWriteDeadline(time.Now().Add(sharedWSWriteWait))
@@ -141,10 +188,11 @@ func handleSharedWebSocket(c echo.Context) error {
 	defer conn.Close()
 
 	client := &sharedWSClient{
-		conn: conn,
-		ip:   ip,
-		send: make(chan []byte, sharedWSSendBufferSize),
-		done: make(chan struct{}),
+		conn:           conn,
+		ip:             ip,
+		send:           make(chan []byte, sharedWSSendBufferSize),
+		done:           make(chan struct{}),
+		textSyncNotify: make(chan struct{}, 1),
 	}
 	go client.writeLoop()
 	sharedWSRegisterClient(client)

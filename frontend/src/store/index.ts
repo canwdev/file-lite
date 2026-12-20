@@ -65,9 +65,17 @@ const {
   },
 })
 
+function isMobileDevice() {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function')
+    return false
+  return window.matchMedia('(max-width: 768px), (pointer: coarse)').matches
+}
+
 /** 仅本机持久化的 UI / 设备偏好。明暗模式、半透明主题和壁纸放在这里，不同步服务端；颜色仍走远程设置。 */
 function createDefaultLocalSettingsStore() {
   return {
+    /** Use Monaco for the text editor and Text Sync. Off by default on mobile. */
+    useMonacoEditor: !isMobileDevice(),
     themeMode: 'auto' as 'auto' | 'light' | 'dark',
     /** 背景主题：default = 不透明；translucent = 半透明 + 壁纸 */
     themeStyle: 'default' as 'default' | 'translucent',
