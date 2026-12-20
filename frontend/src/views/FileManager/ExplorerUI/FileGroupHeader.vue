@@ -13,7 +13,7 @@ defineProps<{
 
 defineEmits<{
   toggle: []
-  select: []
+  select: [event?: MouseEvent | KeyboardEvent]
 }>()
 </script>
 
@@ -24,9 +24,9 @@ defineEmits<{
     :style="stickyTop !== undefined ? { top: `${stickyTop}px` } : undefined"
     role="button"
     tabindex="0"
-    @click.stop="$emit('select')"
+    @click.stop="$emit('select', $event)"
     @mousedown.stop
-    @keydown.enter.prevent="$emit('select')"
+    @keydown.enter.prevent="$emit('select', $event)"
   >
     <button
       type="button"

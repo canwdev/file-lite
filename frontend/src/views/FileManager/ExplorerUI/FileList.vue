@@ -8,7 +8,7 @@ import type { IEntry } from '@/types/server'
 import type { Column, FileTableVirtualRow } from '@/views/FileManager/ExplorerUI/FileTable.vue'
 import { useContextMenuTrigger } from '@canwdev/vgo-ui'
 import { useDebounceFn, useEventListener, useVModel, watchDebounced } from '@vueuse/core'
-import { computed, h, inject, nextTick, onBeforeUnmount, ref, toRefs, watch } from 'vue'
+import { computed, h, inject, nextTick, onBeforeUnmount, onMounted, ref, toRefs, watch } from 'vue'
 import MdiMenuDown from '~icons/mdi/menu-down'
 import MdiMenuUp from '~icons/mdi/menu-up'
 import { shortcutScopeKey, useShortcut } from '@/hooks/use-shortcut'
@@ -635,16 +635,31 @@ function setAllGroupsCollapsed(collapsed: boolean) {
   }
 }
 
-function selectGroup(id: string) {
+function selectGroup(id: string, event?: MouseEvent | KeyboardEvent) {
   const group = groupedFiles.value?.find(item => item.id === id)
   if (!group?.items.length)
     return
   if (!allowMultipleSelection.value) {
     selectByPaths([group.items[0].path])
+    void focusFileList()
     return
   }
+  const groupPaths = group.items.map(item => item.path)
   const allSelected = group.items.every(item => selectedItemsSet.value.has(item))
-  selectByPaths(allSelected ? [] : group.items.map(item => item.path))
+  if (event?.ctrlKey || event?.metaKey) {
+    const currentPaths = selectedItems.value.map(item => item.path)
+    if (allSelected) {
+      const groupPathSet = new Set(groupPaths)
+      selectByPaths(currentPaths.filter(path => !groupPathSet.has(path)))
+    }
+    else {
+      selectByPaths([...new Set([...currentPaths, ...groupPaths])])
+    }
+  }
+  else {
+    selectByPaths(allSelected ? [] : groupPaths)
+  }
+  void focusFileList()
 }
 
 function expandGroupForPath(path: string) {
@@ -1026,8 +1041,49 @@ watch(isLoading, (val) => {
 
 async function focusFileList() {
   await nextTick()
-  dropZoneRef.value?.focus()
+  dropZoneRef.value?.focus({ preventScroll: true })
 }
+
+function handleTableToggle(params: { item: IEntry, event: MouseEvent, toggle?: boolean }) {
+  toggleSelect(params)
+  void focusFileList()
+}
+
+function handleGridSelect(params: { item: IEntry, event: MouseEvent, toggle?: boolean }) {
+  toggleSelect(params)
+  void focusFileList()
+}
+
+function handleListContentClick() {
+  handleContentClick()
+  void focusFileList()
+}
+
+onMounted(() => {
+  if (props.focused) {
+    void focusFileList()
+  }
+})
+
+watch(() => props.focused, (focused) => {
+  if (!focused) {
+    return
+  }
+  void nextTick(() => {
+    const active = document.activeElement
+    const dropZone = dropZoneRef.value
+    const paneRoot = dropZone?.closest('.explorer-main')
+    if (
+      active
+      && active !== document.body
+      && active !== dropZone
+      && paneRoot?.contains(active)
+    ) {
+      return
+    }
+    void focusFileList()
+  })
+})
 
 // 新建 / 重命名后待选中的完整路径。列表更新来自服务端推送，可能早于或晚于操作返回。
 const pendingRevealPath = ref<string | null>(null)
@@ -1714,7 +1770,8 @@ function scrollToPath(path: string) {
       const index = filteredFiles.value.findIndex(item => item.path === path)
       if (index < 0)
         return
-      targetTop = index * virtualList.itemHeight.value
+      const headerHeight = el.querySelector('thead')?.getBoundingClientRect().height || listRowHeight.value
+      targetTop = headerHeight + index * virtualList.itemHeight.value
     }
 
     el.scrollTop = Math.max(targetTop - (el.clientHeight - itemHeight) / 2, 0)
@@ -1745,6 +1802,22 @@ function selectAndReveal(name: string) {
   selectByPaths([item.path])
   nextTick(() => scrollToPath(item.path))
 }
+
+watch(isFilterActive, (active, wasActive) => {
+  if (!wasActive || active) {
+    return
+  }
+  const selectedPath = selectedItems.value[0]?.path
+  const revealPath = selectedPath && filteredFiles.value.some(item => item.path === selectedPath)
+    ? selectedPath
+    : null
+  nextTick(() => {
+    if (revealPath) {
+      scrollToPath(revealPath)
+    }
+    void focusFileList()
+  })
+})
 
 /**
  * 恢复本目录上次的滚动位置。
@@ -1972,7 +2045,7 @@ defineExpose({
         ref="explorerContentRef"
         class="explorer-content"
         @click.capture="handleContentClickCapture"
-        @click="handleContentClick"
+        @click="handleListContentClick"
         @mousedown="handleContentMouseDown"
         @dragstart="onRowDragStart"
         @dragover="onContentDragOver"
@@ -2008,7 +2081,7 @@ defineExpose({
             :label="stickyGroup.label"
             :collapsed="stickyGroup.collapsed"
             @toggle="toggleGroup(stickyGroup.id)"
-            @select="selectGroup(stickyGroup.id)"
+            @select="selectGroup(stickyGroup.id, $event)"
             @contextmenu.prevent.stop="updateMenuOptions(null, $event)"
           />
           <FileTable
@@ -2023,7 +2096,7 @@ defineExpose({
             :cut-paths="currentCutPaths"
             :draggable="dragEnabled"
             :drop-target-name="dropTargetName"
-            :custom-toggle="toggleSelect"
+            :custom-toggle="handleTableToggle"
             :row-contextmenu="updateMenuOptions"
             @open="(row) => emit('open', { item: row })"
             @toggle-group="toggleGroup"
@@ -2037,7 +2110,7 @@ defineExpose({
             :label="stickyGroup.label"
             :collapsed="stickyGroup.collapsed"
             @toggle="toggleGroup(stickyGroup.id)"
-            @select="selectGroup(stickyGroup.id)"
+            @select="selectGroup(stickyGroup.id, $event)"
             @contextmenu.prevent.stop="updateMenuOptions(null, $event)"
           />
           <div class="explorer-grid-spacer" :style="groupedGridSpacerStyle" aria-hidden="true" />
@@ -2047,7 +2120,7 @@ defineExpose({
               :label="block.data.label"
               :collapsed="block.data.collapsed"
               @toggle="toggleGroup(block.data.id)"
-              @select="selectGroup(block.data.id)"
+              @select="selectGroup(block.data.id, $event)"
               @contextmenu.prevent.stop="updateMenuOptions(null, $event)"
             />
             <div
@@ -2069,7 +2142,7 @@ defineExpose({
                 :show-checkbox="allowMultipleSelection"
                 :icon-size="iconSizeGrid"
                 @open="(i) => emit('open', i)"
-                @select="toggleSelect"
+                @select="handleGridSelect"
                 @contextmenu.prevent.stop="updateMenuOptions(item, $event)"
               />
             </div>
@@ -2092,7 +2165,7 @@ defineExpose({
               :show-checkbox="allowMultipleSelection"
               :icon-size="iconSizeGrid"
               @open="(i) => emit('open', i)"
-              @select="toggleSelect"
+              @select="handleGridSelect"
               @contextmenu.prevent.stop="updateMenuOptions(item, $event)"
             />
           </div>

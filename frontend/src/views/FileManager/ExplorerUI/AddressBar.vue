@@ -85,10 +85,6 @@ const segments = computed(() => getBreadcrumbSegments(props.modelValue))
 
 // 面包屑溢出折叠：放不下时不出现滚动条；从左侧隐藏前缀，按宽度尽量多留末尾段
 const hiddenPrefixCount = ref(0)
-/** 测量阶段临时显示全部 crumb（同一帧内完成，不会闪烁） */
-const measuring = ref(false)
-/** 丢弃重叠的异步测量，避免 ResizeObserver / 路径切换交错把结果写乱 */
-let breadcrumbFitGen = 0
 
 /** 含水平 margin 的占位宽度（浮点 rect，避免 offsetWidth 逐段上取整把总和估大） */
 function outerWidth(node: HTMLElement): number {
@@ -149,48 +145,63 @@ async function toggleRootMenu() {
   showRootMenu()
 }
 
-async function recomputeBreadcrumbFit() {
+function recomputeBreadcrumbFit() {
   const el = breadcrumbScrollRef.value
   // 隐藏标签（display:none）宽为 0：不能据此改折叠状态，显示后 ResizeObserver 会再触发
   if (!el || editing.value || !props.active || el.clientWidth <= 0) {
     return
   }
 
-  const gen = ++breadcrumbFitGen
-  measuring.value = true
-  await nextTick()
-  if (gen !== breadcrumbFitGen) {
-    return
-  }
-  measuring.value = false
-
   const style = getComputedStyle(el)
   const available = el.clientWidth
     - (Number.parseFloat(style.paddingLeft) || 0)
     - (Number.parseFloat(style.paddingRight) || 0)
+  if (available <= 0) {
+    return
+  }
+
   const wraps = Array.from(el.querySelectorAll<HTMLElement>(':scope > .address-bar__crumb-wrap'))
-  if (available <= 0 || !wraps.length || el.scrollWidth <= el.clientWidth + 1) {
+  if (!wraps.length) {
     hiddenPrefixCount.value = 0
     return
   }
 
-  // 测量时全部显示且不收缩，各段都是自然宽度；至少保留最后一段（过长时靠 is-truncated 省略）
-  const root = el.querySelector<HTMLElement>(':scope > .address-bar__root')
-  let used = (root ? outerWidth(root) : 0) + outerWidth(wraps[wraps.length - 1]!)
-  let firstVisible = wraps.length - 1
-  for (let i = wraps.length - 2; i >= 0; i--) {
-    used += outerWidth(wraps[i]!)
-    if (used > available + 1) {
-      break
+  // 同步测量：临时给容器挂上 is-measuring 类，让隐藏段参与布局且不收缩。
+  // 整个过程在同一个任务里完成，浏览器不会在中间绘制，所以不会出现
+  // 「全部面包屑先显示、下一帧再折叠」的闪烁（切标签页时尤其明显）。
+  el.classList.add('is-measuring')
+  let nextHidden = 0
+  try {
+    const root = el.querySelector<HTMLElement>(':scope > .address-bar__root')
+    const rootWidth = root ? outerWidth(root) : 0
+    const widths = wraps.map(wrap => outerWidth(wrap))
+    const total = rootWidth + widths.reduce((sum, width) => sum + width, 0)
+    if (total > available + 1) {
+      // 至少保留最后一段（过长时靠 is-truncated 省略）
+      let used = rootWidth + widths[widths.length - 1]!
+      let firstVisible = widths.length - 1
+      for (let i = widths.length - 2; i >= 0; i--) {
+        used += widths[i]!
+        if (used > available + 1) {
+          break
+        }
+        firstVisible = i
+      }
+      nextHidden = firstVisible
     }
-    firstVisible = i
   }
-  hiddenPrefixCount.value = firstVisible
+  finally {
+    el.classList.remove('is-measuring')
+  }
+
+  if (hiddenPrefixCount.value !== nextHidden) {
+    hiddenPrefixCount.value = nextHidden
+  }
 }
 
 // trailing 必须开：splitter / 标签切换时宽度会在 100ms 内连变几次，丢掉最后一次就停在过渡宽度
 const recomputeBreadcrumbFitThrottled = useThrottleFn(() => {
-  void recomputeBreadcrumbFit()
+  recomputeBreadcrumbFit()
 }, 100, true)
 
 useResizeObserver(breadcrumbScrollRef, () => {
@@ -199,7 +210,7 @@ useResizeObserver(breadcrumbScrollRef, () => {
 
 /** 挂载后布局 / 字体可能仍在变，1s 后再走同一套测量 */
 const { start: scheduleMountedRemeasure } = useTimeoutFn(() => {
-  void recomputeBreadcrumbFit()
+  recomputeBreadcrumbFit()
 }, 1000, { immediate: false })
 
 watch(
@@ -208,7 +219,7 @@ watch(
     closeCrumbMenu()
     closeRootMenu()
     clearDragOver()
-    void recomputeBreadcrumbFit()
+    recomputeBreadcrumbFit()
   },
   { flush: 'post' },
 )
@@ -219,13 +230,13 @@ watch(editing, (isEditing: boolean) => {
     closeRootMenu()
   }
   else {
-    void recomputeBreadcrumbFit()
+    recomputeBreadcrumbFit()
   }
-})
+}, { flush: 'post' })
 
 watch(() => props.active, (active) => {
   if (active) {
-    void recomputeBreadcrumbFit()
+    recomputeBreadcrumbFit()
   }
 }, { flush: 'post' })
 
@@ -501,7 +512,7 @@ useEventListener(window, 'resize', () => {
 useEventListener(window, 'dragend', clearDragOver)
 
 onMounted(() => {
-  void recomputeBreadcrumbFit()
+  recomputeBreadcrumbFit()
   scheduleMountedRemeasure()
 })
 
@@ -536,7 +547,7 @@ defineExpose({
       v-show="!editing"
       ref="breadcrumbScrollRef"
       class="address-bar__breadcrumb"
-      :class="{ 'has-overflow': hiddenPrefixCount > 0 && !measuring }"
+      :class="{ 'has-overflow': hiddenPrefixCount > 0 }"
       role="navigation"
       :aria-label="$t('file_lite_i18n.path')"
       @click="onBreadcrumbBarClick"
@@ -556,11 +567,11 @@ defineExpose({
         </button>
         <template v-for="(seg, index) in segments" :key="seg.path">
           <span
-            v-show="index >= hiddenPrefixCount || measuring"
             class="address-bar__crumb-wrap"
             :class="{
+              'is-hidden': index < hiddenPrefixCount,
               // 最左侧可见段可收缩省略；行未溢出时 flex-shrink 不会把宽度压没
-              'is-truncated': !measuring && index === hiddenPrefixCount,
+              'is-truncated': index === hiddenPrefixCount,
             }"
           >
             <button
@@ -665,6 +676,27 @@ defineExpose({
   font-size: var(--vgo-font-md);
   cursor: text;
 
+}
+
+// 折叠隐藏的前缀段；测量时临时全部显示，但整个过程同步完成、不触发绘制
+.address-bar__crumb-wrap.is-hidden {
+  display: none;
+}
+
+.address-bar__breadcrumb.is-measuring {
+  .address-bar__crumb-wrap {
+    display: inline-flex;
+    flex-shrink: 0;
+  }
+
+  .address-bar__crumb-wrap.is-truncated {
+    min-width: auto;
+
+    .address-bar__crumb {
+      flex-shrink: 0;
+      min-width: auto;
+    }
+  }
 }
 
 // 仍略超宽时只让最左侧可见段省略，避免多段一起 flex-shrink 被压成空白
