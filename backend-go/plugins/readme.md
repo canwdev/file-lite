@@ -1,7 +1,7 @@
-# Plugins
+# 插件
 
-- Put a web page into the `plugins/` directory in the data directory, Any web page will work. Refresh the page, and you can open it from Plugins in the global menu. To develop plugins, see [Development](https://github.com/canwdev/file-lite/blob/master/docs/design/plugins.md#development).
-  - Example: `plugins/hello.html`
-  - Example: `plugins/world/index.html` and `plugins/world/file-lite-plugin.json`
-  - A plugin can also be a link: `plugins/world` may point at a folder elsewhere (for example a plugin's `dist` output), and `plugins/hello.html` may point at a file. The link's name is the plugin id, and the target can be edited without copying it again.
-- The archives of plugins that have already been adapted are in [plugins-repo](https://github.com/canwdev/file-lite/tree/master/plugins-repo). You can download them by yourself.
+- 把网页放入数据目录下的 `plugins/` 目录即可，任何网页都可以。刷新页面后，就可以从全局菜单的“插件”中打开它。插件开发请参见[开发](https://github.com/canwdev/file-lite/blob/master/docs/design/plugins.md#development)。
+  - 示例：`plugins/hello.html`
+  - 示例：`plugins/world/index.html` 与 `plugins/world/file-lite-plugin.json`
+  - 插件也可以是链接：`plugins/world` 可以指向其他位置的文件夹（例如某插件的 `dist` 输出），`plugins/hello.html` 可以指向某个文件。链接的名称即插件 id，修改目标时无需再次复制。
+- 已适配插件的压缩包位于 [plugins-repo](https://github.com/canwdev/file-lite/tree/master/plugins-repo)，可自行下载。

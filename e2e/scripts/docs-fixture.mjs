@@ -121,9 +121,9 @@ Everything runs from a single Go binary with the UI embedded.
 </html>
 `,
   'inventory.csv': `name,category,size,added
-Aurora over the lake.jpg,Pictures,1.2 MB,2026-05-02
+Mountain fjord.jpg,Pictures,1.2 MB,2026-05-02
 Borealis.mp3,Music,0.2 MB,2026-05-04
-Flower.mp4,Videos,1.1 MB,2026-05-06
+Sunset coast.mp4,Videos,1.7 MB,2026-05-06
 release-notes.md,Documents,0.6 KB,2026-05-09
 `,
   'reading-list.txt': `Read later

@@ -208,6 +208,9 @@ test.describe('branch view', () => {
   })
 
   test('opening a flattened file uses its real path', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('file_lite_local_settings_store', JSON.stringify({ useMonacoEditor: false }))
+    })
     await login(page)
     await openFolder(page, 'branch')
     await enableBranchView(page)

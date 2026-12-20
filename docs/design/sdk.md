@@ -1,8 +1,8 @@
 # FileLite SDK
 
-The one host-facing API for plugins (an iframe, reached over `postMessage`) and built-in apps (Vue components in the host window, reached in process). The plugin side is documented in [plugins.md](./plugins.md); this page describes the code split and the rules for adding a capability.
+面向插件（运行在 iframe 中，通过 `postMessage` 访问）和内置应用（运行在宿主窗口中的 Vue 组件，进程内访问）的统一宿主 API。插件侧文档见 [plugins.md](./plugins.md)；本页描述代码拆分以及添加能力的规则。
 
-## Layers
+## 分层
 
 ```
 built-in app ──useFileLiteSdk()──┐
@@ -10,49 +10,49 @@ built-in app ──useFileLiteSdk()──┐
 plugin iframe ──postMessage──────┘
 ```
 
-| Layer | File | Responsibility |
+| 层 | 文件 | 职责 |
 | --- | --- | --- |
-| Contract | `frontend/src/sdk/contract.ts` | `SDK_VERSION`, source tags, method names, SDK types, wire message shapes. No Vue or DOM imports. |
-| Broker | `frontend/src/sdk/broker.ts` | Implements every method over `SdkHostContext` and the `fs` facade. The file API is injected, so tests and future backends can pass a fake. |
-| iframe transport (host) | `frontend/src/sdk/iframe-bridge.ts` | Origin/source checks, request-id correlation, transfer lists, the wire message shapes. |
-| iframe transport (client) | `frontend/public/plugin-sdk.js` | Standalone page script exposed as `window.fileLiteSDK`. It cannot import the contract, so `frontend/src/sdk/compat.test.ts` runs it against the contract. |
-| In-process transport | `frontend/src/sdk/use-app-sdk.ts` | Creates the same SDK object for a window, pushes `onOpen`, and replays the last push to a late subscriber. |
-| App provider | `frontend/src/views/Apps/AppSdkProvider.vue` | Per-window `provide()` of the SDK; translates launch state to/from the window manager. |
-| Registry | `frontend/src/views/Apps/registry.ts` | One descriptor for a built-in app or plugin: id, name, icon, single-instance, chrome, component. Open With, Set Default App and window reuse read it. |
-| Picker | `frontend/src/views/FileManager/file-picker.ts`, `FilePickerHost.vue` | The one file/folder/mixed/save dialog, mounted once by `FileLite.vue`. `pick()` in the broker calls `openFilePicker`; built-in apps and plugin iframes both end up here. |
+| 契约 | `frontend/src/sdk/contract.ts` | `SDK_VERSION`、来源标签、方法名、SDK 类型、线上消息结构。不导入 Vue 或 DOM。 |
+| Broker | `frontend/src/sdk/broker.ts` | 基于 `SdkHostContext` 和 `fs` 门面实现所有方法。文件 API 通过注入提供，因此测试和未来后端可以传入假实现。 |
+| iframe 传输（宿主） | `frontend/src/sdk/iframe-bridge.ts` | 来源/源检查、请求 ID 关联、传输列表、线上消息结构。 |
+| iframe 传输（客户端） | `frontend/public/plugin-sdk.js` | 独立页面脚本，暴露为 `window.fileLiteSDK`。它无法导入契约，因此由 `frontend/src/sdk/compat.test.ts` 对契约进行校验。 |
+| 进程内传输 | `frontend/src/sdk/use-app-sdk.ts` | 为窗口创建相同的 SDK 对象，推送 `onOpen`，并向晚订阅者重放最后一次推送。 |
+| 应用提供者 | `frontend/src/views/Apps/AppSdkProvider.vue` | 为每个窗口 `provide()` SDK；在启动状态和窗口管理器之间转换。 |
+| 注册表 | `frontend/src/views/Apps/registry.ts` | 内置应用或插件的统一描述符：id、名称、图标、单实例、chrome、组件。Open With、Set Default App 和窗口复用都读取它。 |
+| 选择器 | `frontend/src/views/FileManager/file-picker.ts`, `FilePickerHost.vue` | 唯一文件/文件夹/混合/保存对话框，由 `FileLite.vue` 挂载一次。Broker 中的 `pick()` 调用 `openFilePicker`；内置应用和插件 iframe 都汇入这里。 |
 
-## Methods
+## 方法
 
-File and window capabilities are shared by both transports:
+文件与窗口能力由两种传输共享：
 
 - `list(path, { recursive? })`, `readFile`, `readText`, `writeFile`
 - `rename(path, newName)`, `exists(paths)`, `stat(path)`, `mkdir(path, { recursive? })`
 - `pick`, `url`, `stream`
 - `getLaunch`, `onOpen`, `updateLaunch`, `setTitle`, `selectItems`, `revealItem`, `exit`
 
-An explorer selection launch is described by `SdkLaunch.kind` (`files`, `folder`, `folders`, or `entries` for a mix of files and folders) and `SdkLaunch.selection`. A single-file Open With launch uses `kind: 'file'`. Internal apps can register `launchTargets` to appear in the explorer's **More** menu without becoming Open With targets.
+资源管理器的选中项启动由 `SdkLaunch.kind`（`files`、`folder`、`folders`，或表示文件和文件夹混合的 `entries`）和 `SdkLaunch.selection` 描述。单文件 Open With 启动使用 `kind: 'file'`。内置应用可以注册 `launchTargets`，使其出现在资源管理器的 **More** 菜单中，而不会成为 Open With 目标。
 
-## Rules
+## 规则
 
-- A capability is implemented once, in the broker. Never add a method to only one transport.
-- The contract stays plain TypeScript and DOM-free; Vue state lives in the transports and the provider.
-- `SDK_VERSION` increases when a method or signature is removed or changed. Adding a method or an optional field is additive; old clients ignore it.
-- `frontend/public/plugin-sdk.js` is a page script, not a module: keep it ES5-compatible and keep its strings in sync with `contract.ts` (`compat.test.ts` guards the duplication).
-- `window.fileLiteSDK` is the plugin entry object and `onOpen` always passes one `{ path, filename, directory }` object. There is no compatibility branch for older callback shapes; a plugin that declares `(path, filename)` receives the object and `undefined`, which is why the bundle was updated in the same release.
-- Host UI (dialogs, i18n, theme, router, stores, shortcuts) is not a capability. Do not expose it through the SDK. A file *picker* is an exception only because picking a path is a file capability: `pick()` returns a path, it does not return a dialog.
-- `url()` and `stream()` are the two client-side methods: they build the same stream URL and fetch it from the page. A `ReadableStream` cannot cross `postMessage`, and fetching the URL directly is what makes `Range` requests (media seeking, chunked reads) work.
-- Built-in apps are `defineAsyncComponent`, so the first time one opens its chunk loads after the window has already pushed its launch. The in-process transport therefore keeps the last push and replays it to a callback that subscribes late; the iframe transport does not (a plugin page loads the client before `load`), and its documented rule is "register `onOpen` synchronously".
-- New capabilities are file/window operations, not one app's interface. For example, the gallery's folder navigation is `updateLaunch`, and its selection actions are `selectItems` / `revealItem`.
-- The SDK does not manage tasks, upload queues or archives. Those stay in the host; the SDK only reads and writes bytes the file manager can already reach.
+- 能力只在 broker 中实现一次。绝不要只为一种传输添加方法。
+- 契约保持纯 TypeScript 且不依赖 DOM；Vue 状态位于传输层和 provider 中。
+- 当方法或签名被删除或修改时递增 `SDK_VERSION`。添加方法或可选字段属于增量变更，旧客户端会忽略它。
+- `frontend/public/plugin-sdk.js` 是页面脚本而不是模块：保持 ES5 兼容，并保持其字符串与 `contract.ts` 同步（`compat.test.ts` 守护重复内容）。
+- `window.fileLiteSDK` 是插件入口对象，`onOpen` 始终传入一个 `{ path, filename, directory }` 对象。不存在针对旧回调形式的兼容分支；声明 `(path, filename)` 的插件会收到该对象和 `undefined`，这就是为什么 bundle 在同一版本中更新。
+- 宿主 UI（对话框、i18n、主题、路由、store、快捷键）不是能力。不要通过 SDK 暴露它。文件*选择器*是例外，因为选择路径属于文件能力：`pick()` 返回路径，而不是返回对话框。
+- `url()` 和 `stream()` 是两个客户端方法：它们构建相同的流 URL 并从页面 fetch。`ReadableStream` 无法跨 `postMessage`，直接 fetch URL 才能让 `Range` 请求（媒体跳转、分块读取）工作。
+- 内置应用是 `defineAsyncComponent`，因此首次打开时其 chunk 会在窗口已经推送启动信息之后才加载。因此进程内传输保留最后一次推送，并向晚订阅的回调重放；iframe 传输则不保留（插件页面在 `load` 之前加载客户端），其文档规则是“同步注册 `onOpen`”。
+- 新能力是文件/窗口操作，而不是某个应用的界面。例如图库的文件夹导航是 `updateLaunch`，其选择操作是 `selectItems` / `revealItem`。
+- SDK 不管理任务、上传队列或归档。这些留在宿主中；SDK 只读写文件管理器已能访问的字节。
 
-## Compatibility boundary
+## 兼容性边界
 
-Plugin pages always load `plugin-sdk.js` from the host, so the client is replaced along with the host: a plugin only depends on the object it receives, not on a version it ships. That is why the SDK can change shape in one release (1.6.0) instead of carrying a compatibility branch.
+插件页面始终从宿主加载 `plugin-sdk.js`，因此客户端会随宿主一起替换：插件只依赖它收到的对象，而不依赖它自带的版本。这就是为什么 SDK 可以在一个版本（1.6.0）中改变形态，而无需保留兼容分支。
 
-What stays fixed is the wire security model and the error contract:
+固定不变的是线上安全模型和错误契约：
 
-- same origin, the `file-lite-plugin` / `file-lite-host` source tags, and request ids;
-- failures reject with the server's reason, and `writeFile` overwrites by default;
-- `window.close` remains `fileLiteSDK.exit()`.
+- 同源、`file-lite-plugin` / `file-lite-host` 来源标签，以及请求 ID；
+- 失败时以服务端给出的原因 reject，且 `writeFile` 默认覆盖；
+- `window.close` 仍是 `fileLiteSDK.exit()`。
 
-Built-in apps are not plugins: they receive the same object in process and no longer rely on the old prop-and-emit contract.
+内置应用不是插件：它们在进程内收到同一个对象，不再依赖旧的 prop-and-emit 契约。

@@ -1,31 +1,31 @@
 # file-lite-go
 
-## Introduction
+## 简介
 
-A lightweight web file management service built on Echo; it is File Lite's only backend, embedding the built frontend into a single static binary.
+基于 Echo 构建的轻量级 Web 文件管理服务；它是 File Lite 唯一的后端，将构建好的前端嵌入到单个静态二进制文件中。
 
-## Building
+## 构建
 
-- Install [Go 1.20+](https://go.dev/dl/).
-- `bun run build` in `backend-go/` builds the [frontend](../frontend/package.json) first (it emits `backend-go/frontend/` and packs `backend-go/frontend-assets.tar.gz`, which the Go build embeds gzip-compressed), then the binary for the current platform and the release zip.
+- 安装 [Go 1.20+](https://go.dev/dl/).
+- 在 `backend-go/` 下执行 `bun run build`，会先构建[前端](../frontend/package.json)（产出 `backend-go/frontend/` 并打包出 `backend-go/frontend-assets.tar.gz`，Go 构建时以 gzip 压缩形式嵌入），然后构建当前平台的二进制文件及发布压缩包。
 
 ```shell
-# Go proxy
-# Enable Go Modules
+# Go 代理
+# 启用 Go Modules
 go env -w GO111MODULE=on
 
-# Configure the GOPROXY environment variable; pick one of the following
+# 配置 GOPROXY 环境变量，选择以下其一
 
-# 1. Qiniu CDN
+# 1. 七牛 CDN
 go env -w  GOPROXY=https://goproxy.cn,direct
 
-# 2. Alibaba Cloud
+# 2. 阿里云
 go env -w GOPROXY=https://mirrors.aliyun.com/goproxy/,direct
 
-# 3. Official
+# 3. 官方源
 go env -w  GOPROXY=https://goproxy.io,direct
 
-# Verify:
+# 验证：
 go env | grep GOPROXY
 #GOPROXY="https://goproxy.cn"
 ```
@@ -33,78 +33,78 @@ go env | grep GOPROXY
 ```bash
 go mod download
 go build -o file-lite-go.exe ./
-# Run
+# 运行
 ./file-lite-go.exe
 ```
 
-## Development and build scripts
+## 开发与构建脚本
 
-Use Bun to run the scripts in `backend-go/package.json`.
+使用 Bun 运行 `backend-go/package.json` 中的脚本。
 
 ```shell
 bun i
 
-# Generate Windows icon resources
+# 生成 Windows 图标资源
 bun run icon
 
-# Start a hot-reload dev environment with air
+# 用 air 启动热重载开发环境
 bun run dev
 
-# Build the current platform: frontend + Go binary (no release zip)
+# 构建当前平台：前端 + Go 二进制（不含发布压缩包）
 bun run build
 
-# Build every release target (no release zips)
+# 构建所有发布目标（不含发布压缩包）
 bun run build:all
 
-# Include the release zips by calling the script directly
+# 直接调用脚本以包含发布压缩包
 bun run scripts/build.ts --current
 ```
 
-`bun run build` builds the current platform and `bun run build:all` every release target; both npm scripts pass `--skip-pack`, so they only produce the binaries — run `bun run scripts/build.ts --current` (or `--all`) directly when you need the release zips. The script itself requires a target — `--current` or `--all` — and running `bun run scripts/build.ts` with no arguments prints its help. It detects the current platform automatically (no `GOOS`/`GOARCH` needed) and writes `file-lite-<os>_<arch>-v<version>.zip` to the repository root, with the binary (`file-lite-go` / `file-lite-go.exe`) at the archive root. It fails early if `frontend/src/enum/version.ts` and `backend-go/config/config.go` disagree on the version. Pass `--skip-frontend` to reuse an existing `backend-go/frontend-assets.tar.gz` (the release workflow does this). Pass `--upx` to compress each binary with `upx --best` before packing. macOS and Windows ARM64 targets are left unpacked: current UPX does not produce binaries that run on macOS 13 or later, and it does not support win64/arm64. The release workflow installs UPX 5.2.1 and passes this flag. At runtime the binary serves its built-in UI unless a `frontend/` folder sits next to it (that folder then takes precedence).
+`bun run build` 构建当前平台，`bun run build:all` 构建所有发布目标；两者都向脚本传入 `--skip-pack`，因此只产出二进制文件——需要发布压缩包时请直接运行 `bun run scripts/build.ts --current`（或 `--all`）。该脚本本身要求指定目标——`--current` 或 `--all`——无参数运行 `bun run scripts/build.ts` 会打印帮助信息。脚本会自动识别当前平台（无需 `GOOS`/`GOARCH`），并将 `file-lite-<os>_<arch>-v<version>.zip` 写到仓库根目录，压缩包根目录下是二进制文件（`file-lite-go` / `file-lite-go.exe`）。如果 `frontend/src/enum/version.ts` 与 `backend-go/config/config.go` 中的版本不一致，脚本会提前失败。传入 `--skip-frontend` 可复用已有的 `backend-go/frontend-assets.tar.gz`（发布工作流即如此）。传入 `--upx` 可在打包前用 `upx --best` 压缩每个二进制文件。macOS 与 Windows ARM64 目标不做打包：当前 UPX 产出的二进制无法在 macOS 13 或更高版本上运行，且不支持 win64/arm64。发布工作流会安装 UPX 5.2.1 并传入该参数。运行时，除非二进制同目录下存在 `frontend/` 文件夹（此时该文件夹优先），否则使用内置 UI。
 
-## Hot-reload dev environment with air
+## 用 air 的热重载开发环境
 
 ```shell
-# Then run the install
+# 然后执行安装
 go install github.com/air-verse/air@latest
 
 # fish_add_path ~/go/bin
 
-# Start
+# 启动
 air
 ```
 
 ## API
 
-Base path: `http(s)://<host>:<port>/api`.
+基础路径：`http(s)://<host>:<port>/api`。
 
-- `GET /`: returns name, version and timestamp
-- `GET /files/auth`: authentication probe
-- `GET /files/drives`: drive list
-- `GET /files/list?path=`: directory listing
-- `POST /files/create-dir`: create directory
-- `POST /files/rename`: rename
-- `POST /files/copy-paste`: copy/move
-- `POST /files/delete`: delete
-- `POST /files/open-in-host-explorer`: open and select in the host system's file explorer
-- `GET /files/stream?path=`: inline file preview
-- `GET /files/download?path=` or `paths[]=`: download or archive
-- `POST /files/upload-file`: `form-data` field `file`
-- `POST /update`: `form-data` field `file`; replace the running backend binary and restart (used by the Development menu)
+- `GET /`：返回名称、版本和时间戳
+- `GET /files/auth`：认证探测
+- `GET /files/drives`：驱动器列表
+- `GET /files/list?path=`：目录列表
+- `POST /files/create-dir`：创建目录
+- `POST /files/rename`：重命名
+- `POST /files/copy-paste`：复制/移动
+- `POST /files/delete`：删除
+- `POST /files/open-in-host-explorer`：在宿主系统的文件资源管理器中打开并选中
+- `GET /files/stream?path=`：文件内联预览
+- `GET /files/download?path=` 或 `paths[]=`：下载或打包归档
+- `POST /files/upload-file`：`form-data` 字段 `file`
+- `POST /update`：`form-data` 字段 `file`；替换正在运行的后端二进制并重启（供“开发”菜单使用）
 
-Authentication: `Authorization: <token>` header or the scheme-scoped
-`file_lite_auth_token_http` / `file_lite_auth_token_https` cookie
+认证：`Authorization: <token>` 请求头，或按协议区分的
+`file_lite_auth_token_http` / `file_lite_auth_token_https` Cookie
 
-## Formatting
+## 格式化
 
-Format the code with `gofmt`.
+使用 `gofmt` 格式化代码。
 
 ```
 gofmt -w .\
 ```
 
-# Icon generation
+# 图标生成
 
-- Install the rsrc tool: `go install github.com/akavel/rsrc@latest`
-- Run `bun run icon` in backend-go to generate `icon.ico` and the `rsrc_windows_*.syso` files.
-- `go build` picks the matching `.syso` up automatically when targeting Windows.
+- 安装 rsrc 工具：`go install github.com/akavel/rsrc@latest`
+- 在 backend-go 下运行 `bun run icon` 生成 `icon.ico` 与 `rsrc_windows_*.syso` 文件。
+- 目标为 Windows 时，`go build` 会自动选用对应的 `.syso`。
