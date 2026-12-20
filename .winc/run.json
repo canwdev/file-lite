@@ -1,0 +1,26 @@
+{
+  // 每项需要 name 和 command；args、cwd、env 为可选项。
+  "configurations": [
+    {
+      "name": "backend-go",
+      "command": "bun",
+      "args": ["run", "dev"],
+      "cwd": "backend-go",
+      "env": {}
+    },
+    {
+      "name": "frontend",
+      "command": "bun",
+      "args": ["run", "dev"],
+      "cwd": "frontend",
+      "env": {}
+    },
+    {
+      "name": "build:all",
+      "command": "bun",
+      "args": ["run", "build:all"],
+      "cwd": "backend-go",
+      "env": {}
+    }
+  ]
+}
