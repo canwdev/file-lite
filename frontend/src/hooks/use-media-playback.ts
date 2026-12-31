@@ -3,6 +3,7 @@ import type { IEntry } from '@/types/server'
 import { useStorage } from '@vueuse/core'
 import { LsKeys } from '@/enum'
 import { settingsStore } from '@/store'
+import { regSupportedAudioFormat } from '@/utils/is'
 import { joinPath, normalizeListingPath, normalizePath } from '@/utils/path/form'
 
 /**
@@ -39,6 +40,7 @@ export interface MediaPlaybackTarget {
   basePath: string
   filename: string
   size?: number
+  type?: 'music' | 'video'
 }
 
 /** 保留多少条进度。按每条约 110 字节算，200 条约 22KB，5 秒写一次可以忽略。 */
@@ -49,6 +51,8 @@ const WRITE_INTERVAL_MS = 5000
 const RESUME_MIN_SECONDS = 10
 /** 距离结尾小于这个秒数当作「看完了」，直接从记忆里删掉。 */
 const RESUME_END_MARGIN_SECONDS = 15
+/** Tracks shorter than this are short enough that restoring a stale position is not useful. */
+const MUSIC_RESUME_MIN_DURATION_SECONDS = 10 * 60
 
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value)
@@ -151,20 +155,23 @@ function removeMediaProgress(absPath: string): void {
  * 这条进度值不值得恢复：没看进去（太靠前）、已经看完（太靠后）、文件被换过（size 不同）
  * 都不算。
  */
-export function isResumableProgress(progress: MediaProgress | null | undefined, size = 0): boolean {
+export function isResumableProgress(progress: MediaProgress | null | undefined, size = 0, type?: MediaPlaybackTarget['type']): boolean {
   if (!progress) {
     return false
   }
   if (size > 0 && progress.size > 0 && size !== progress.size) {
     return false
   }
+  if (type === 'music' && progress.duration < MUSIC_RESUME_MIN_DURATION_SECONDS) {
+    return false
+  }
   return progress.time >= RESUME_MIN_SECONDS && progress.time <= progress.duration - RESUME_END_MARGIN_SECONDS
 }
 
 /** 这条媒体该从第几秒接着放；没有可用的记忆时返回 null。 */
-export function getResumePosition(target: Pick<MediaPlaybackTarget, 'basePath' | 'filename' | 'size'>): number | null {
+export function getResumePosition(target: Pick<MediaPlaybackTarget, 'basePath' | 'filename' | 'size' | 'type'>): number | null {
   const progress = getMediaProgress(mediaProgressKey(target.basePath, target.filename))
-  return isResumableProgress(progress, target.size ?? 0) ? progress!.time : null
+  return isResumableProgress(progress, target.size ?? 0, target.type) ? progress!.time : null
 }
 
 export function getLastOpenedMediaFilename(basePath: string): string | null {
@@ -233,7 +240,7 @@ export function createMediaPlaybackTracker() {
       return
     }
     const key = mediaProgressKey(target.basePath, target.filename)
-    if (time < RESUME_MIN_SECONDS || time > duration - RESUME_END_MARGIN_SECONDS) {
+    if ((target.type === 'music' && duration < MUSIC_RESUME_MIN_DURATION_SECONDS) || time < RESUME_MIN_SECONDS || time > duration - RESUME_END_MARGIN_SECONDS) {
       removeMediaProgress(key)
       return
     }
@@ -321,7 +328,11 @@ export function useLastOpenedMediaResume(
     const progress = getMediaProgress(mediaProgressKey(basePath.value, item.name))
     return {
       item,
-      progress: isResumableProgress(progress, Number(item.size ?? 0)) ? progress : null,
+      progress: isResumableProgress(
+        progress,
+        Number(item.size ?? 0),
+        regSupportedAudioFormat.test(item.name) ? 'music' : 'video',
+      ) ? progress : null,
     }
   })
 }

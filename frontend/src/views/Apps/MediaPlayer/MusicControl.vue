@@ -8,7 +8,7 @@ import { baseContextMenuOptions } from '@/utils/context-menu'
 import { resolveMenuIcons } from '@/utils/icons'
 import Seekbar from './SeekBar.vue'
 import { MusicEvents, useMediaStore } from './utils/media-store'
-import { loopModeMap, LoopModeTypeValues, useMusicSettingsStore } from './utils/music-state'
+import { loopModeMap, LoopModeType, LoopModeTypeValues, useMusicSettingsStore } from './utils/music-state'
 
 const props = withDefaults(defineProps<{
   playlistOpen?: boolean
@@ -69,6 +69,12 @@ function buildLoopMenuItems(): MenuItem[] {
       label: $t(info.i18nKey),
       icon: selected ? 'mdi mdi-check' : (info.className || ''),
       onClick: () => {
+        if (mSettingsStore.loopMode === mode)
+          return
+        if (mode === LoopModeType.SHUFFLE)
+          mediaStore.enableShuffle()
+        else if (mSettingsStore.loopMode === LoopModeType.SHUFFLE)
+          mediaStore.restorePlaylist()
         mSettingsStore.loopMode = mode
       },
     }

@@ -114,23 +114,25 @@ watch(
     lineElMap = new Map()
     nextTick(() => {
       nextTick(() => {
+        if (lyricScrollRef.value)
+          lyricScrollRef.value.scrollTop = 0
         scrollActiveLineIntoView('auto')
       })
     })
   },
 )
 
-/** Lyrics may appear after metadata parse (same guid); ensure first auto-scroll when lines mount. */
+/** Lyrics may be replaced after metadata parsing, even with the same line count; center the active line after the new rows mount. */
 watch(
-  () => lyricLines.value.length,
-  (len, prev) => {
-    if (len > 0 && prev === 0) {
+  lyricLines,
+  (lines) => {
+    if (lines.length > 0) {
       nextTick(() => {
         scrollActiveLineIntoView('auto')
       })
     }
   },
-  { flush: 'post' },
+  { flush: 'post', immediate: true },
 )
 
 watch(
