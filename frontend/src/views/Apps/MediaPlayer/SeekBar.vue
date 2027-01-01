@@ -1,6 +1,8 @@
 <script lang="ts">
 import { defineComponent } from 'vue'
 
+const THUMB_SIZE = 14
+
 export default defineComponent({
   name: 'Seekbar',
   props: {
@@ -38,6 +40,17 @@ export default defineComponent({
         return '0'
       }
       return ((value / max) * 100).toFixed(1)
+    },
+    thumbLeft(): string {
+      const value = Number(this.value)
+      const min = Number(this.min) || 0
+      const max = Number(this.max)
+      let fraction = 0
+      if (Number.isFinite(max) && max > min) {
+        fraction = Math.min(1, Math.max(0, (value - min) / (max - min)))
+      }
+      const offset = (0.5 - fraction) * THUMB_SIZE
+      return `calc(${(fraction * 100).toFixed(2)}% + ${offset.toFixed(2)}px)`
     },
   },
   methods: {
@@ -95,12 +108,11 @@ export default defineComponent({
       @change="handleChange"
       @wheel="handleWheel"
     >
+    <div v-if="!vertical" class="seekbar-thumb" :style="{ left: thumbLeft }" />
   </div>
 </template>
 
 <style lang="scss" scoped>
-@use "sass:math";
-
 .v-seekbar {
   height: 100%;
   flex: 1;
@@ -149,14 +161,28 @@ export default defineComponent({
     border-radius: var(--vgo-radius-pill);
   }
 
-  @mixin thumb {
-    appearance: none;
+  .seekbar-thumb {
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%) scale(0.72);
     width: $thumb_size;
     height: $thumb_size;
     border: 2px solid var(--vgo-primary);
     border-radius: 50%;
     background-color: var(--vgo-surface-raised);
-    cursor: pointer;
+    pointer-events: none;
+    opacity: 0;
+    z-index: 3;
+    transition:
+      opacity var(--vgo-duration-fast) ease,
+      transform var(--vgo-duration-fast) ease;
+  }
+
+  input:hover ~ .seekbar-thumb,
+  input:active ~ .seekbar-thumb,
+  input:focus-visible ~ .seekbar-thumb {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
   }
 
   input {
@@ -185,26 +211,21 @@ export default defineComponent({
       background: transparent;
       border: none;
     }
+  }
+
+  &:not(.vertical) input {
+    &::-webkit-slider-thumb,
+    &::-moz-range-thumb {
+      appearance: none;
+      width: $thumb_size;
+      height: $thumb_size;
+      border: 0;
+      background: transparent;
+      opacity: 0;
+    }
 
     &::-webkit-slider-thumb {
-      @include thumb;
-      // input 被加高后 thumb 不再自动居中，需按轨道高度回补
-      margin-top: math.div($bar_height - $thumb_size, 2);
-      opacity: 0;
-      transform: scale(0.72);
-      transition:
-        opacity var(--vgo-duration-fast) ease,
-        transform var(--vgo-duration-fast) ease;
-    }
-
-    &:hover::-webkit-slider-thumb {
-      opacity: 1;
-      transform: scale(1);
-    }
-
-    // Firefox 自动居中，无需补 margin
-    &::-moz-range-thumb {
-      @include thumb;
+      margin-top: 0;
     }
   }
 }

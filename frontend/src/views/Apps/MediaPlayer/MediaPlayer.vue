@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import type { CoverTheme } from './utils/cover-theme'
 import type { SdkEntry } from '@/sdk/contract'
 import { useFileLiteSdk } from '@/sdk/use-app-sdk'
 import { guid } from '@/utils'
@@ -7,6 +8,7 @@ import { joinPath, normalizePath } from '@/views/FileManager/utils'
 import MusicControl from './MusicControl.vue'
 import PlayerCore from './PlayerCore.vue'
 import MusicPlaylist from './Playlist/index.vue'
+import { sampleCoverTheme } from './utils/cover-theme'
 import { useMediaCoverController } from './utils/media-cover'
 import { useMediaStore } from './utils/media-store'
 import { MediaItem } from './utils/music-state'
@@ -26,11 +28,45 @@ const showPlaylist = ref(false)
  */
 const mediaCover = useMediaCoverController(mediaStore, sdk)
 provide('mediaCover', mediaCover)
-onBeforeUnmount(() => mediaCover.releaseAll())
+
+// 背景只保留从封面采样出来的 CSS 渐变，同时把采样主色作为播放器局部的主题色。
+const coverTheme = ref<CoverTheme | null>(null)
+let coverThemeRequest = 0
+watch(
+  () => mediaStore.mediaItem?.cover,
+  async (cover) => {
+    const request = ++coverThemeRequest
+    if (!cover) {
+      coverTheme.value = null
+      return
+    }
+    const theme = await sampleCoverTheme(cover)
+    if (request !== coverThemeRequest)
+      return
+    coverTheme.value = theme
+  },
+  { immediate: true },
+)
+
+const hasCoverTheme = computed(() => !!coverTheme.value?.primary)
 
 const coverBackgroundStyle = computed(() => {
-  const cover = mediaStore.mediaItem?.cover
-  return cover ? { '--media-cover-bg': `url(${cover})` } : {}
+  const theme = coverTheme.value
+  if (!theme)
+    return {}
+  const style: Record<string, string> = { '--media-cover-bg': theme.gradient }
+  if (theme.primary) {
+    style['--media-primary-rgb-light'] = theme.primary.lightRgb
+    style['--media-primary-rgb-dark'] = theme.primary.darkRgb
+    style['--media-on-primary-rgb-light'] = theme.primary.onPrimaryLightRgb
+    style['--media-on-primary-rgb-dark'] = theme.primary.onPrimaryDarkRgb
+  }
+  return style
+})
+
+onBeforeUnmount(() => {
+  coverThemeRequest += 1
+  mediaCover.releaseAll()
 })
 
 // 每次打开 / 单例复用都把新的播放目标交给播放器。连续复用只认最后一次。
@@ -78,7 +114,7 @@ sdk.onOpen(async (launch) => {
 <template>
   <div
     class="media-player-wrap"
-    :class="{ 'is-video-mode': mediaStore.isVideo, 'has-cover-bg': mediaStore.mediaItem?.cover }"
+    :class="{ 'is-video-mode': mediaStore.isVideo, 'has-cover-bg': mediaStore.mediaItem?.cover, 'has-cover-theme': hasCoverTheme }"
     :style="coverBackgroundStyle"
   >
     <div v-if="mediaStore.mediaItem?.cover" class="app-cover-bg" />
@@ -130,15 +166,22 @@ sdk.onOpen(async (launch) => {
   contain: paint;
   // vgo-allow: 播放器氛围底，刻意保留的渐变
   background:
-    radial-gradient(circle at 14% 8%, rgba(255, 45, 85, 0.10), transparent 28%),
-    radial-gradient(circle at 88% 0%, rgba(64, 156, 255, 0.12), transparent 32%),
+    radial-gradient(circle at 14% 8%, rgba(var(--vgo-primary-rgb), 0.10), transparent 28%),
+    radial-gradient(circle at 88% 0%, rgba(var(--vgo-primary-rgb), 0.12), transparent 32%),
     linear-gradient(145deg, #fff, #f4f4f7 58%, #ececf1);
+
+  &.has-cover-theme {
+    --vgo-primary-rgb: var(--media-primary-rgb-light);
+    --vgo-primary: rgb(var(--vgo-primary-rgb));
+    --vgo-primary-opacity: rgba(var(--vgo-primary-rgb), 0.25);
+    --vgo-on-primary: rgb(var(--media-on-primary-rgb-light));
+  }
 
   &.has-cover-bg {
     // vgo-allow: 同上，封面模式下的氛围底
     background:
       linear-gradient(135deg, rgba(255, 255, 255, 0.72), rgba(246, 246, 249, 0.88)),
-      radial-gradient(circle at 18% 8%, rgba(255, 45, 85, 0.12), transparent 30%),
+      radial-gradient(circle at 18% 8%, rgba(var(--vgo-primary-rgb), 0.12), transparent 30%),
       #f6f6f9;
   }
 
@@ -146,12 +189,8 @@ sdk.onOpen(async (launch) => {
     position: absolute;
     inset: 0;
     z-index: 0;
-    background-image: var(--media-cover-bg);
-    background-size: cover;
-    background-position: center;
-    filter: blur(54px) saturate(1.08);
+    background: var(--media-cover-bg, transparent);
     opacity: 0.2;
-    transform: scale(1.12);
     pointer-events: none;
   }
 
@@ -181,15 +220,20 @@ sdk.onOpen(async (launch) => {
 .dark .media-player-wrap {
   // vgo-allow: 暗色下的氛围底，同属豁免范围
   background:
-    radial-gradient(circle at 12% 8%, rgba(255, 45, 85, 0.12), transparent 28%),
+    radial-gradient(circle at 12% 8%, rgba(var(--vgo-primary-rgb), 0.12), transparent 28%),
     radial-gradient(circle at 88% 0%, rgba(var(--vgo-primary-rgb), 0.16), transparent 32%),
     linear-gradient(145deg, #141416, #1b1b20 58%, #101014);
+
+  &.has-cover-theme {
+    --vgo-primary-rgb: var(--media-primary-rgb-dark);
+    --vgo-on-primary: rgb(var(--media-on-primary-rgb-dark));
+  }
 
   &.has-cover-bg {
     // vgo-allow: 同上，封面模式下的氛围底
     background:
       linear-gradient(135deg, rgba(18, 18, 20, 0.58), rgba(18, 18, 20, 0.86)),
-      radial-gradient(circle at 18% 8%, rgba(255, 45, 85, 0.18), transparent 30%),
+      radial-gradient(circle at 18% 8%, rgba(var(--vgo-primary-rgb), 0.18), transparent 30%),
       #141416;
   }
 }

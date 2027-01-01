@@ -495,7 +495,7 @@ onBeforeUnmount(() => {
   border-radius: 18px;
 
   &:focus-visible {
-    outline: 2px solid var(--el-color-primary);
+    outline: 2px solid var(--vgo-primary);
     outline-offset: 6px;
   }
 }
