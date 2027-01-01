@@ -1,7 +1,16 @@
-/** One timed lyric line; `time` in seconds from track start. */
+/** One timed lyric line; all times are seconds from track start. */
 export interface LyricLine {
   time: number
   text: string
+  translation?: string
+  words?: LyricWord[]
+}
+
+/** A word (or CJK character) with its karaoke highlight interval. */
+export interface LyricWord {
+  text: string
+  start: number
+  end: number
 }
 
 /**
@@ -55,14 +64,15 @@ export function parseLrcString(raw: string): LyricLine[] {
     if (stamps.length === 0)
       continue
 
-    let text = trimmed.slice(lastIndex).trim()
-    if (!text)
+    const rawText = trimmed.slice(lastIndex).trim()
+    if (!rawText)
       continue
-    // 清理 ELRC 逐字时间戳 <00:00.00>，保留纯文本
-    text = text.replace(/<\d{2}:\d{2}[.:]\d{2,3}>/g, '')
+    const text = rawText.replace(/<\d{1,3}:\d{2}[.:]\d{1,3}>/g, '').trim()
 
     for (const t of stamps) {
-      out.push({ time: Math.max(0, t + offsetSec), text })
+      const time = Math.max(0, t + offsetSec)
+      const words = parseWordTimestamps(rawText, offsetSec, time)
+      out.push({ time, text, ...(words ? { words } : {}) })
     }
   }
 
@@ -77,6 +87,70 @@ function timestampToSeconds(mm: string, ss: string, frac: string): number {
   // 所以按毫秒补零，而不是把一位小数当成几十毫秒。
   const ms = Number.parseInt(frac.padEnd(3, '0'), 10)
   return (minutes * 60 + seconds) + ms / 1000
+}
+
+const WORD_TIMESTAMP = /<(\d{1,3}):(\d{2})[.:](\d{1,3})>/g
+
+function parseWordTimestamps(text: string, offset: number, lineStart: number): LyricWord[] | undefined {
+  const marks = [...text.matchAll(WORD_TIMESTAMP)]
+  if (!marks.length)
+    return undefined
+  const words: LyricWord[] = []
+  const prefix = text.slice(0, marks[0]!.index).trim()
+  if (prefix) {
+    words.push({
+      text: `${prefix} `,
+      start: lineStart,
+      end: Math.max(lineStart, timestampToSeconds(marks[0]![1]!, marks[0]![2]!, marks[0]![3]!) + offset),
+    })
+  }
+  for (let i = 0; i < marks.length; i++) {
+    const mark = marks[i]!
+    const next = marks[i + 1]
+    const start = timestampToSeconds(mark[1]!, mark[2]!, mark[3]!) + offset
+    const chunkStart = mark.index! + mark[0].length
+    const chunkEnd = next?.index ?? text.length
+    const wordText = text.slice(chunkStart, chunkEnd)
+    if (wordText.trim()) {
+      const nextStart = next
+        ? timestampToSeconds(next[1]!, next[2]!, next[3]!) + offset
+        : start
+      words.push({ text: wordText, start: Math.max(0, start), end: Math.max(start, nextStart) })
+    }
+  }
+  return words.length ? words : undefined
+}
+
+/** Pair same-time translations and complete interval ends for explicitly timed words. */
+export function prepareLyricLines(lines: LyricLine[], duration = 0): LyricLine[] {
+  const paired: LyricLine[] = []
+  for (const line of lines) {
+    const previous = paired[paired.length - 1]
+    const metadata = /^(标题|艺术家|专辑|制作|工具|长度|版本):\s/.test(line.text)
+    if (previous && !metadata && Math.abs(previous.time - line.time) < 0.001) {
+      if (line.text !== previous.text) {
+        previous.translation = previous.translation ? `${previous.translation} ${line.text}` : line.text
+      }
+      continue
+    }
+    paired.push({ ...line, words: line.words?.map(word => ({ ...word })) })
+  }
+
+  return paired.map((line, index) => {
+    const nextTime = paired[index + 1]?.time
+    const end = nextTime !== undefined && nextTime > line.time
+      ? nextTime
+      : duration > line.time ? duration : line.time + 4
+    if (!line.words?.length)
+      return line
+    return {
+      ...line,
+      words: line.words.map((word, wordIndex) => ({
+        ...word,
+        end: Math.max(word.start, line.words![wordIndex + 1]?.start ?? (word.end > word.start ? word.end : end)),
+      })),
+    }
+  })
 }
 
 function dedupeAdjacent(lines: LyricLine[]): LyricLine[] {

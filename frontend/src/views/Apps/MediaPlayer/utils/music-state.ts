@@ -89,7 +89,12 @@ export class MediaItem {
    */
   setLyricsLines(lines: LyricLine[] | undefined) {
     this.lyricsLines = lines?.length
-      ? lines.map(l => ({ time: l.time, text: l.text }))
+      ? lines.map(line => ({
+          time: line.time,
+          text: line.text,
+          translation: line.translation,
+          words: line.words?.map(word => ({ ...word })),
+        }))
       : undefined
   }
 

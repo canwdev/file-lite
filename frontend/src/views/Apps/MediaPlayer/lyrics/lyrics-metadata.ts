@@ -37,15 +37,16 @@ export function lyricsLinesFromCommonTags(
   const acc: LyricLine[] = []
 
   for (const tag of tags ?? []) {
-    if (tag.syncText?.length) {
+    if (tag.text?.trim() && hasLrcTimestamps(tag.text)) {
+      // Raw LRC/ELRC retains inline word timestamps that `syncText` flattens.
+      acc.push(...parseLrcString(tag.text))
+    }
+    else if (tag.syncText?.length) {
       for (const st of tag.syncText) {
         if (typeof st.timestamp === 'number' && st.text?.trim()) {
           acc.push({ time: st.timestamp / 1000, text: st.text.trim() })
         }
       }
-    }
-    else if (tag.text?.trim() && hasLrcTimestamps(tag.text)) {
-      acc.push(...parseLrcString(tag.text))
     }
   }
 

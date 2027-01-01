@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { parseLrcString } from './lrc'
+import { parseLrcString, prepareLyricLines } from './lrc'
 
 const sample = [
   '[ti:歌名]',
@@ -31,5 +31,24 @@ describe('parseLrcString', () => {
   test('an empty or timestamp-free file has no lyrics', () => {
     expect(parseLrcString('')).toEqual([])
     expect(parseLrcString('[ti:只有标签]')).toEqual([{ time: 0, text: '标题: 只有标签' }])
+  })
+
+  test('keeps ELRC word times, pairs translations, and does not invent precise timings', () => {
+    const parsed = parseLrcString([
+      '[00:01.00]<00:01.00>Hello <00:01.50>world',
+      '[00:03.00]Translated line',
+      '[00:03.00]翻译行',
+      '[00:05.00]plain timed line',
+    ].join('\n'))
+    const prepared = prepareLyricLines(parsed, 10)
+
+    expect(prepared[0]?.text).toBe('Hello world')
+    expect(prepared[0]?.words).toEqual([
+      { text: 'Hello ', start: 1, end: 1.5 },
+      { text: 'world', start: 1.5, end: 3 },
+    ])
+    expect(prepared[1]?.text).toBe('Translated line')
+    expect(prepared[1]?.translation).toBe('翻译行')
+    expect(prepared[2]?.words).toBeUndefined()
   })
 })

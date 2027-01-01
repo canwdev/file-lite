@@ -27,7 +27,7 @@ describe('parseVttString', () => {
     ])
   })
 
-  test('drops cue settings, cue identifiers and inline tags', () => {
+  test('drops cue settings and identifiers, strips inline tags, and keeps karaoke timing', () => {
     const vtt = [
       'WEBVTT',
       '',
@@ -43,7 +43,14 @@ describe('parseVttString', () => {
     ].join('\n')
     expect(parseVttString(vtt)).toEqual([
       { time: 10, text: '带标签的歌词' },
-      { time: 20, text: '逐字时间戳' },
+      {
+        time: 20,
+        text: '逐字时间戳',
+        words: [
+          { text: '逐字', start: 20.5, end: 21 },
+          { text: '时间戳', start: 21, end: 22 },
+        ],
+      },
     ])
   })
 
