@@ -14,6 +14,7 @@ import { lyricsLinesFromCommonTags } from './lyrics/lyrics-metadata'
 import MusicDetail from './MusicDetail.vue'
 import { MusicEvents, useBusOn, useMediaStore } from './utils/media-store'
 import { useMusicSettingsStore } from './utils/music-state'
+import { MEDIA_PLAYBACK_TIME } from './utils/playback-time'
 import { makeStreamMetadataTokenizer } from './utils/stream-metadata-tokenizer'
 
 const emit = defineEmits<{
@@ -55,6 +56,13 @@ function getActiveHtmlMedia(): HTMLMediaElement | null {
     return videoHostRef.value?.getHtmlVideo() ?? null
   return audioRef.value
 }
+
+provide(MEDIA_PLAYBACK_TIME, () => {
+  const el = getActiveHtmlMedia()
+  if (el && Number.isFinite(el.currentTime))
+    return el.currentTime
+  return mediaStore.currentTime
+})
 
 async function play() {
   if (mediaStore.isVideo)
@@ -138,8 +146,13 @@ function registerMediaEvents(av: HTMLMediaElement | undefined) {
   }, { signal })
 
   av.addEventListener('seeking', (evt: Event) => {
+    const target = evt.target as HTMLMediaElement
+    mediaStore.currentTime = target.currentTime
     // 拖回开头 / 拖到结尾时立刻更新记忆，不必等下一个 timeupdate 窗口。
-    playbackTracker.flush(mediaStore.mediaItem, evt.target as HTMLMediaElement)
+    playbackTracker.flush(mediaStore.mediaItem, target)
+  }, { signal })
+  av.addEventListener('seeked', (evt: Event) => {
+    mediaStore.currentTime = (evt.target as HTMLMediaElement).currentTime
   }, { signal })
 
   av.addEventListener('volumechange', () => {
@@ -256,6 +269,7 @@ function changeCurrentTime(newTime: number) {
   const el = getActiveHtmlMedia()
   if (el) {
     el.currentTime = newTime
+    mediaStore.currentTime = newTime
   }
 }
 function changeVolume(val: number) {
@@ -410,9 +424,9 @@ async function loadMusicMetadata(signal: AbortSignal) {
     await tokenizer?.close().catch(() => {})
   }
 
-  // 内嵌歌词优先（由上面的标签解析给出）；没有才去同目录找 .lrc / .vtt。
-  // 放在 try/catch 之外：标签解析失败（文件没标签、请求出错）时歌词照样该试一次。
-  if (!item.lyricsLines?.length && mediaStore.mediaItem?.guid === loadGuid) {
+  // 同名 sidecar 是用户直接编辑的歌词，优先于内嵌标签；没有 sidecar 时保留上面解析出的标签歌词。
+  // 放在 try/catch 之外：标签解析失败时 sidecar 仍然要加载。
+  if (mediaStore.mediaItem?.guid === loadGuid) {
     const lines = await loadSiblingLyrics(item.absPath, sdk)
     if (lines?.length && mediaStore.mediaItem?.guid === loadGuid)
       item.setLyricsLines(lines)

@@ -33,6 +33,20 @@ describe('parseLrcString', () => {
     expect(parseLrcString('[ti:只有标签]')).toEqual([{ time: 0, text: '标题: 只有标签' }])
   })
 
+  test('ignores LDDC tool metadata and parses its bracketed word timestamps', () => {
+    const parsed = parseLrcString([
+      '[tool:LDDC v0.9.2 https://github.com/chenmozhijin/LDDC]',
+      '[00:00.000]お[00:00.059]......',
+      '[00:01.000]帰りたい',
+    ].join('\n'))
+    expect(parsed.length).toBe(2)
+    expect(parsed[0]?.text).toBe('お......')
+    expect(prepareLyricLines(parsed, 3)[0]?.words).toEqual([
+      { text: 'お', start: 0, end: 0.059 },
+      { text: '......', start: 0.059, end: 1 },
+    ])
+  })
+
   test('keeps ELRC word times, pairs translations, and does not invent precise timings', () => {
     const parsed = parseLrcString([
       '[00:01.00]<00:01.00>Hello <00:01.50>world',

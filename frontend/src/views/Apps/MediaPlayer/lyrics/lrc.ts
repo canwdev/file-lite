@@ -33,8 +33,13 @@ export function parseLrcString(raw: string): LyricLine[] {
       offsetSec = Number.parseInt(offsetMatch[1]!, 10) / 1000
       continue
     }
-    // 解析元数据标签 [ar:][ti:][al:] 等，时间戳设为 0
-    const metaMatch = trimmed.match(/^\[(ar|ti|al|by|tool|length|ve):([\s\S]*?)\]/i)
+    // 忽略 LDDC 等工具写入的非标准 [tool:...] 头，不把来源信息显示成歌词。
+    const toolMatch = trimmed.match(/^\[tool\s*:[\s\S]*?\]/i)
+    if (toolMatch)
+      continue
+
+    // 解析传统元数据标签 [ar:][ti:][al:] 等，时间戳设为 0
+    const metaMatch = trimmed.match(/^\[(ar|ti|al|by|length|ve):([\s\S]*?)\]/i)
     if (metaMatch) {
       const tagName = metaMatch[1]!.toLowerCase()
       const tagValue = metaMatch[2]!.trim()
@@ -44,7 +49,6 @@ export function parseLrcString(raw: string): LyricLine[] {
           ti: '标题',
           al: '专辑',
           by: '制作',
-          tool: '工具',
           length: '长度',
           ve: '版本',
         }
@@ -54,20 +58,26 @@ export function parseLrcString(raw: string): LyricLine[] {
     }
 
     const tsRe = /\[(\d{2}):(\d{2})[.:](\d{1,3})\]/g
-    const stamps: number[] = []
-    let lastIndex = 0
-    let match: RegExpExecArray | null
-    for (match = tsRe.exec(trimmed); match !== null; match = tsRe.exec(trimmed)) {
-      stamps.push(timestampToSeconds(match[1]!, match[2]!, match[3]!))
-      lastIndex = match.index + match[0].length
-    }
-    if (stamps.length === 0)
+    const matches = [...trimmed.matchAll(tsRe)]
+    if (!matches.length)
       continue
+
+    // Consecutive timestamps before any text are alternate line starts. Once text
+    // begins, the same bracket syntax is also used by LDDC as a word-start marker.
+    const leadingStamps = [matches[0]!]
+    let lastIndex = matches[0]!.index! + matches[0]![0].length
+    for (const match of matches.slice(1)) {
+      if (trimmed.slice(lastIndex, match.index!).trim())
+        break
+      leadingStamps.push(match)
+      lastIndex = match.index! + match[0].length
+    }
+    const stamps = leadingStamps.map(match => timestampToSeconds(match[1]!, match[2]!, match[3]!))
 
     const rawText = trimmed.slice(lastIndex).trim()
     if (!rawText)
       continue
-    const text = rawText.replace(/<\d{1,3}:\d{2}[.:]\d{1,3}>/g, '').trim()
+    const text = rawText.replace(/<(\d{1,3}:\d{2}[.:]\d{1,3})>|\[(\d{1,3}:\d{2}[.:]\d{1,3})\]/g, '').trim()
 
     for (const t of stamps) {
       const time = Math.max(0, t + offsetSec)
@@ -89,17 +99,17 @@ function timestampToSeconds(mm: string, ss: string, frac: string): number {
   return (minutes * 60 + seconds) + ms / 1000
 }
 
-const WORD_TIMESTAMP = /<(\d{1,3}):(\d{2})[.:](\d{1,3})>/g
+const WORD_TIMESTAMP = /(?:<|\[)(\d{1,3}):(\d{2})[.:](\d{1,3})(?:>|\])/g
 
 function parseWordTimestamps(text: string, offset: number, lineStart: number): LyricWord[] | undefined {
   const marks = [...text.matchAll(WORD_TIMESTAMP)]
   if (!marks.length)
     return undefined
   const words: LyricWord[] = []
-  const prefix = text.slice(0, marks[0]!.index).trim()
-  if (prefix) {
+  const prefix = text.slice(0, marks[0]!.index)
+  if (prefix.trim()) {
     words.push({
-      text: `${prefix} `,
+      text: prefix,
       start: lineStart,
       end: Math.max(lineStart, timestampToSeconds(marks[0]![1]!, marks[0]![2]!, marks[0]![3]!) + offset),
     })

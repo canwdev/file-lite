@@ -36,16 +36,18 @@ export function lyricsLinesFromCommonTags(
 ): LyricLine[] | undefined {
   const acc: LyricLine[] = []
 
+  // Some files store both per-character SYLT entries and a complete LRC in USLT.
+  // Prefer the raw LRC across all tags so SYLT's individual characters do not become rows.
   for (const tag of tags ?? []) {
-    if (tag.text?.trim() && hasLrcTimestamps(tag.text)) {
-      // Raw LRC/ELRC retains inline word timestamps that `syncText` flattens.
+    if (tag.text?.trim() && hasLrcTimestamps(tag.text))
       acc.push(...parseLrcString(tag.text))
-    }
-    else if (tag.syncText?.length) {
-      for (const st of tag.syncText) {
-        if (typeof st.timestamp === 'number' && st.text?.trim()) {
-          acc.push({ time: st.timestamp / 1000, text: st.text.trim() })
-        }
+  }
+
+  if (!acc.length) {
+    for (const tag of tags ?? []) {
+      for (const line of tag.syncText ?? []) {
+        if (typeof line.timestamp === 'number' && line.text?.trim())
+          acc.push({ time: line.timestamp / 1000, text: line.text.trim() })
       }
     }
   }

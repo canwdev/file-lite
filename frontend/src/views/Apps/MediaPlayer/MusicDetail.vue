@@ -3,8 +3,11 @@ import { useMediaQuery, useStorage } from '@vueuse/core'
 import { LsKeys } from '@/enum'
 import defaultCoverUrl from './assets/default-cover.webp'
 import { prepareLyricLines } from './lyrics/lrc'
+import LyricsEditorDialog from './lyrics/LyricsEditorDialog.vue'
+import { useLyricKaraoke } from './lyrics/use-lyric-karaoke'
 import SteamCard from './SteamCard.vue'
 import { MusicEvents, useMediaStore } from './utils/media-store'
+import { MEDIA_PLAYBACK_TIME } from './utils/playback-time'
 
 const storeId = inject<Ref<string>>('storeId')!
 const mediaStore = useMediaStore(storeId.value)
@@ -13,35 +16,11 @@ const item = computed(() => mediaStore.mediaItem)
 const lyricLines = computed(() => prepareLyricLines(item.value?.lyricsLines ?? [], mediaStore.duration))
 const hasLyrics = computed(() => lyricLines.value.length > 0)
 const isMobile = useMediaQuery('(max-width: 719px)')
+const lyricsEditorVisible = ref(false)
 const lyricsVisible = useStorage(LsKeys.MUSIC_LYRICS_VISIBLE, true, localStorage, { listenToStorageChanges: false })
 const mobileLyricsFullscreen = useStorage(LsKeys.MOBILE_MUSIC_LYRICS_FULLSCREEN, false, localStorage, { listenToStorageChanges: false })
 const isLyricsVisible = computed(() => isMobile.value ? mobileLyricsFullscreen.value : lyricsVisible.value)
-
-const activeLineIndex = computed(() => {
-  const lines = lyricLines.value
-  const time = mediaStore.currentTime
-  let index = -1
-  for (let i = 0; i < lines.length; i++) {
-    if (lines[i]!.time <= time + 0.025)
-      index = i
-    else
-      break
-  }
-  return index
-})
-
-function lineState(i: number): 'active' | 'near' | 'far' | 'dim' {
-  if (activeLineIndex.value < 0)
-    return 'dim'
-  const distance = Math.abs(i - activeLineIndex.value)
-  if (distance === 0)
-    return 'active'
-  if (distance === 1)
-    return 'near'
-  if (distance === 2)
-    return 'far'
-  return 'dim'
-}
+const getPlaybackTime = inject(MEDIA_PLAYBACK_TIME, () => mediaStore.currentTime)
 
 const lyricScrollRef = ref<HTMLElement | null>(null)
 
@@ -60,6 +39,27 @@ function setLineEl(i: number, el: unknown) {
   else {
     lineElMap.delete(i)
   }
+}
+
+const { activeLineIndex, syncFrame: syncLyricFrame } = useLyricKaraoke({
+  lines: lyricLines,
+  getTime: getPlaybackTime,
+  isPlaying: () => !mediaStore.paused,
+  isEnabled: () => isLyricsVisible.value && hasLyrics.value,
+  getLineEl: index => lineElMap.get(index),
+})
+
+function lineState(i: number): 'active' | 'near' | 'far' | 'dim' {
+  if (activeLineIndex.value < 0)
+    return 'dim'
+  const distance = Math.abs(i - activeLineIndex.value)
+  if (distance === 0)
+    return 'active'
+  if (distance === 1)
+    return 'near'
+  if (distance === 2)
+    return 'far'
+  return 'dim'
 }
 
 /** Pause auto center-scroll while user explores lyrics (AMLL-style courtesy). */
@@ -158,9 +158,22 @@ watch(
 watch(
   () => mediaStore.paused,
   (paused) => {
-    if (paused || !autoScrollAllowed())
+    if (paused) {
+      syncLyricFrame()
+      return
+    }
+    if (!autoScrollAllowed())
       return
     nextTick(() => scrollActiveLineIntoView('smooth'))
+  },
+)
+
+/** Paused seeks (and restored positions) still need a one-off frame sync. */
+watch(
+  () => mediaStore.currentTime,
+  () => {
+    if (mediaStore.paused)
+      syncLyricFrame()
   },
 )
 
@@ -172,11 +185,6 @@ function seekToTime(time: number, index: number) {
   const el = lineElMap.get(index)
   if (el)
     scrollToLineEl(el, 'smooth')
-}
-
-function lyricWordProgress(start: number, end: number): number {
-  const span = Math.max(0.05, end - start)
-  return Math.min(1, Math.max(0, (mediaStore.currentTime - start) / span))
 }
 
 function onLyricKeydown(event: KeyboardEvent, time: number, index: number) {
@@ -257,6 +265,16 @@ onBeforeUnmount(() => {
         </div>
         <section v-show="isLyricsVisible" class="lyrics-side">
           <button
+            v-if="item.type === 'music' && hasLyrics"
+            class="lyrics-editor-button vgo-button vgo-button--text vgo-button--icon vgo-button--sm"
+            type="button"
+            :aria-label="$t('file_lite_i18n.edit_lyrics')"
+            :title="$t('file_lite_i18n.edit_lyrics')"
+            @click.stop="lyricsEditorVisible = true"
+          >
+            <i-mdi-pencil />
+          </button>
+          <button
             v-if="isMobile && mobileLyricsFullscreen"
             class="mobile-lyrics-toggle-edge mobile-lyrics-toggle-edge--top"
             type="button"
@@ -312,7 +330,6 @@ onBeforeUnmount(() => {
                     ><span class="lyric-word-idle">{{ word.text }}</span><span
                       v-if="i === activeLineIndex"
                       class="lyric-word-fill"
-                      :style="{ clipPath: `inset(0 ${100 - lyricWordProgress(word.start, word.end) * 100}% 0 0)` }"
                     >{{ word.text }}</span></span>
                   </template>
                   <template v-else>{{ ln.text }}</template>
@@ -344,6 +361,7 @@ onBeforeUnmount(() => {
     <div v-else class="music-detail-empty">
       <p class="empty-hint" />
     </div>
+    <LyricsEditorDialog v-model:visible="lyricsEditorVisible" :target="item" />
   </div>
 </template>
 
@@ -386,6 +404,19 @@ onBeforeUnmount(() => {
     display: grid;
     grid-template-columns: minmax(200px, 42%) minmax(0, 1fr);
     gap: clamp(20px, 4vw, 48px);
+  }
+}
+
+.lyrics-editor-button {
+  position: absolute;
+  z-index: 4;
+  top: var(--vgo-space-2);
+  right: var(--vgo-space-2);
+  opacity: 0.5;
+  transition: opacity var(--vgo-duration-fast) ease;
+
+  &:focus-visible {
+    opacity: 1;
   }
 }
 
@@ -496,6 +527,7 @@ onBeforeUnmount(() => {
 }
 
 .lyrics-side {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -542,8 +574,8 @@ onBeforeUnmount(() => {
   opacity: 0.42;
   cursor: pointer;
   transition:
-    opacity var(--vgo-duration-base) ease,
-    color var(--vgo-duration-base) ease;
+    color var(--vgo-duration-base) ease,
+    opacity var(--vgo-duration-base) ease;
 
   &:focus-visible {
     outline: 2px solid var(--vgo-primary);
@@ -553,24 +585,17 @@ onBeforeUnmount(() => {
   &[data-state='active'] {
     color: var(--vgo-text);
     opacity: 1;
+    transform: scale(1.01);
   }
 
   &:hover {
     background-color: var(--vgo-overlay-control);
     border-radius: var(--vgo-radius-lg);
   }
+}
 
-  &[data-state='near'] {
-    opacity: 0.62;
-  }
-
-  &[data-state='far'] {
-    opacity: 0.42;
-  }
-
-  &[data-state='dim'] {
-    opacity: 0.28;
-  }
+.lyrics-side:hover .lyrics-editor-button {
+  opacity: 1;
 }
 
 .lyric-original {
@@ -586,6 +611,10 @@ onBeforeUnmount(() => {
 
 .lyric-word-idle {
   opacity: 0.4;
+
+  .lyric-line:not([data-state='active']) & {
+    opacity: 1;
+  }
 }
 
 .lyric-word-fill {
@@ -595,14 +624,13 @@ onBeforeUnmount(() => {
   color: var(--vgo-text);
   white-space: pre;
   clip-path: inset(0 100% 0 0);
-  transition: clip-path 90ms linear;
   pointer-events: none;
 }
 
 .lyric-translation {
-  color: var(--vgo-text-secondary);
+  color: inherit;
   font-size: clamp(0.9rem, 1.65vw, 1.1rem);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 @media (max-width: 719px) {
