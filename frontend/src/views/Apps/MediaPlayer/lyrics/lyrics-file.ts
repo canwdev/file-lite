@@ -10,7 +10,7 @@ const LYRIC_EXTENSIONS = ['.lrc', '.vtt']
 /**
  * 找音频同目录、同名的歌词文件（`.lrc` / `.vtt`）并解析成歌词行。
  *
- * 内嵌标签里的歌词优先，这里只是兜底；完全同名的 `song.lrc` 和带中缀的
+ * 同名 sidecar 优先于内嵌标签；完全同名的 `song.lrc` 和带中缀的
  * `song.zh.lrc` 都能找到（见 `findSiblingFile`）。没有文件、读不出来、或者解析不出
  * 内容都返回 `undefined`——自动加载不该弹错误提示。编码由内容端点统一转成 UTF-8
  * （LRC 常见 GBK）。

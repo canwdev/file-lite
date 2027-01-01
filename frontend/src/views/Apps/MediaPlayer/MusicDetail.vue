@@ -3,7 +3,6 @@ import { useMediaQuery, useStorage } from '@vueuse/core'
 import { LsKeys } from '@/enum'
 import defaultCoverUrl from './assets/default-cover.webp'
 import { prepareLyricLines } from './lyrics/lrc'
-import LyricsEditorDialog from './lyrics/LyricsEditorDialog.vue'
 import { useLyricKaraoke } from './lyrics/use-lyric-karaoke'
 import SteamCard from './SteamCard.vue'
 import { MusicEvents, useMediaStore } from './utils/media-store'
@@ -16,7 +15,6 @@ const item = computed(() => mediaStore.mediaItem)
 const lyricLines = computed(() => prepareLyricLines(item.value?.lyricsLines ?? [], mediaStore.duration))
 const hasLyrics = computed(() => lyricLines.value.length > 0)
 const isMobile = useMediaQuery('(max-width: 719px)')
-const lyricsEditorVisible = ref(false)
 const lyricsVisible = useStorage(LsKeys.MUSIC_LYRICS_VISIBLE, true, localStorage, { listenToStorageChanges: false })
 const mobileLyricsFullscreen = useStorage(LsKeys.MOBILE_MUSIC_LYRICS_FULLSCREEN, false, localStorage, { listenToStorageChanges: false })
 const isLyricsVisible = computed(() => isMobile.value ? mobileLyricsFullscreen.value : lyricsVisible.value)
@@ -265,16 +263,6 @@ onBeforeUnmount(() => {
         </div>
         <section v-show="isLyricsVisible" class="lyrics-side">
           <button
-            v-if="item.type === 'music' && hasLyrics"
-            class="lyrics-editor-button vgo-button vgo-button--text vgo-button--icon vgo-button--sm"
-            type="button"
-            :aria-label="$t('file_lite_i18n.edit_lyrics')"
-            :title="$t('file_lite_i18n.edit_lyrics')"
-            @click.stop="lyricsEditorVisible = true"
-          >
-            <i-mdi-pencil />
-          </button>
-          <button
             v-if="isMobile && mobileLyricsFullscreen"
             class="mobile-lyrics-toggle-edge mobile-lyrics-toggle-edge--top"
             type="button"
@@ -361,7 +349,6 @@ onBeforeUnmount(() => {
     <div v-else class="music-detail-empty">
       <p class="empty-hint" />
     </div>
-    <LyricsEditorDialog v-model:visible="lyricsEditorVisible" :target="item" />
   </div>
 </template>
 
@@ -404,19 +391,6 @@ onBeforeUnmount(() => {
     display: grid;
     grid-template-columns: minmax(200px, 42%) minmax(0, 1fr);
     gap: clamp(20px, 4vw, 48px);
-  }
-}
-
-.lyrics-editor-button {
-  position: absolute;
-  z-index: 4;
-  top: var(--vgo-space-2);
-  right: var(--vgo-space-2);
-  opacity: 0.5;
-  transition: opacity var(--vgo-duration-fast) ease;
-
-  &:focus-visible {
-    opacity: 1;
   }
 }
 
@@ -527,7 +501,6 @@ onBeforeUnmount(() => {
 }
 
 .lyrics-side {
-  position: relative;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -592,10 +565,6 @@ onBeforeUnmount(() => {
     background-color: var(--vgo-overlay-control);
     border-radius: var(--vgo-radius-lg);
   }
-}
-
-.lyrics-side:hover .lyrics-editor-button {
-  opacity: 1;
 }
 
 .lyric-original {

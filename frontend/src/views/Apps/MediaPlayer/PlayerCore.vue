@@ -424,7 +424,7 @@ async function loadMusicMetadata(signal: AbortSignal) {
     await tokenizer?.close().catch(() => {})
   }
 
-  // 同名 sidecar 是用户直接编辑的歌词，优先于内嵌标签；没有 sidecar 时保留上面解析出的标签歌词。
+  // 同名 sidecar 优先于内嵌标签；没有 sidecar 时保留上面解析出的标签歌词。
   // 放在 try/catch 之外：标签解析失败时 sidecar 仍然要加载。
   if (mediaStore.mediaItem?.guid === loadGuid) {
     const lines = await loadSiblingLyrics(item.absPath, sdk)
