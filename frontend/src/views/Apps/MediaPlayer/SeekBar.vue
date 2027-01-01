@@ -214,7 +214,18 @@ export default defineComponent({
   }
 
   &:not(.vertical) input {
-    &::-webkit-slider-thumb,
+    &::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: $thumb_size;
+      height: $thumb_size;
+      border: 0;
+      background: transparent;
+      margin-top: 0;
+      opacity: 0;
+      visibility: hidden;
+    }
+
     &::-moz-range-thumb {
       appearance: none;
       width: $thumb_size;
@@ -222,10 +233,7 @@ export default defineComponent({
       border: 0;
       background: transparent;
       opacity: 0;
-    }
-
-    &::-webkit-slider-thumb {
-      margin-top: 0;
+      visibility: hidden;
     }
   }
 }
