@@ -2,7 +2,6 @@ import type { Emitter } from 'mitt'
 import type { MediaItem } from './music-state'
 import mitt from 'mitt'
 import { defineStore } from 'pinia'
-import { getRandomInt } from '@/utils'
 import { LoopModeType, useMusicSettingsStore } from './music-state'
 
 export const MusicEvents = {
@@ -20,6 +19,7 @@ interface MediaStoreState {
   mediaItem: MediaItem | null
   playingList: MediaItem[]
   playingIndex: number
+  shuffleOriginalList: MediaItem[] | null
   paused: boolean
   currentTime: number
   duration: number
@@ -36,6 +36,7 @@ export function useMediaStore(uniqueStoreName = 'mediaStore') {
       mediaItem: null,
       playingList: [],
       playingIndex: 0,
+      shuffleOriginalList: null,
       paused: true,
       currentTime: 0,
       duration: 0,
@@ -67,10 +68,18 @@ export function useMediaStore(uniqueStoreName = 'mediaStore') {
           }
         }
 
+        if (this.mediaItem?.guid !== playItem.guid) {
+          this.currentTime = 0
+          this.duration = 0
+        }
+        this.shuffleOriginalList = null
         this.playingList = list
         this.playingIndex = index
         this.mediaItem = playItem
         this.isLoadedAutoplay = true
+        if (useMusicSettingsStore().loopMode === LoopModeType.SHUFFLE) {
+          this.enableShuffle()
+        }
       },
 
       playPrev() {
@@ -81,33 +90,37 @@ export function useMediaStore(uniqueStoreName = 'mediaStore') {
         this.playByIndex(index)
       },
 
-      playShuffle() {
-        const getRandomIndex = (array: MediaItem[], excludedIndex: number) => {
-          const availableIndexes = array.reduce((acc, _, i) => {
-            if (i !== excludedIndex) {
-              acc.push(i)
-            }
-            return acc
-          }, [] as number[])
-          if (availableIndexes.length === 0) {
-            return excludedIndex
-          }
-          const randomIndex = getRandomInt(0, availableIndexes.length - 1)
-          return availableIndexes[randomIndex]!
+      enableShuffle() {
+        const currentItem = this.mediaItem
+        if (!currentItem || !this.playingList.length) {
+          return
         }
+        this.shuffleOriginalList = [...this.playingList]
+        const rest = this.playingList.filter((_, index) => index !== this.playingIndex)
+        for (let i = rest.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1))
+          ;[rest[i], rest[j]] = [rest[j]!, rest[i]!]
+        }
+        this.playingList = [currentItem, ...rest]
+        this.playingIndex = 0
+      },
 
-        this.playByIndex(getRandomIndex(this.playingList, this.playingIndex))
+      restorePlaylist() {
+        const originalList = this.shuffleOriginalList
+        if (!originalList) {
+          return
+        }
+        const index = originalList.findIndex(item => item.guid === this.mediaItem?.guid)
+        this.playingList = originalList
+        this.playingIndex = index >= 0 ? index : 0
+        this.shuffleOriginalList = null
       },
 
       playNext() {
         const mSettingsStore = useMusicSettingsStore()
-        if (mSettingsStore.loopMode === LoopModeType.SHUFFLE) {
-          this.playShuffle()
-          return
-        }
         let index = this.playingIndex + 1
         if (index > this.playingList.length - 1) {
-          if (mSettingsStore.loopMode === LoopModeType.LOOP_SEQUENCE) {
+          if (mSettingsStore.loopMode === LoopModeType.LOOP_SEQUENCE || mSettingsStore.loopMode === LoopModeType.SHUFFLE) {
             index = 0
           }
           else {
@@ -128,15 +141,16 @@ export function useMediaStore(uniqueStoreName = 'mediaStore') {
           this.playPrev()
           return
         }
-        if (mSettingsStore.loopMode === LoopModeType.SHUFFLE) {
-          this.playShuffle()
-          return
-        }
         this.playNext()
       },
 
       playByIndex(index: number) {
-        this.mediaItem = this.playingList[index]
+        const playItem = this.playingList[index]
+        if (this.mediaItem?.guid !== playItem?.guid) {
+          this.currentTime = 0
+          this.duration = 0
+        }
+        this.mediaItem = playItem
         this.playingIndex = index
         if (import.meta.env.DEV) {
           console.debug('[playByIndex]', index, this.mediaItem)
@@ -160,6 +174,7 @@ export function useMediaStore(uniqueStoreName = 'mediaStore') {
         this.mediaItem = null
         this.playingList = []
         this.playingIndex = 0
+        this.shuffleOriginalList = null
         this.paused = true
         this.currentTime = 0
         this.duration = 0

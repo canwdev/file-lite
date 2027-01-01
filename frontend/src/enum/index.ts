@@ -14,6 +14,7 @@ export const LsKeys = {
   EXPLORER_STATE_MAP: 'file_lite_explorer_state_map',
   COLLECTED_ITEMS: 'file_lite_collected_items',
   MUSIC_LYRICS_VISIBLE: 'file_lite_music_lyrics_visible',
+  MOBILE_MUSIC_LYRICS_FULLSCREEN: 'file_lite_mobile_music_lyrics_fullscreen',
   REMEMBER_AUTH: 'file_lite_remember_auth',
   LOGIN_ACTIVE_TAB: 'file_lite_login_active_tab',
   /** 每个目录上次打开的媒体（本机） */
